@@ -20,6 +20,7 @@ import io.ghx.vpn.NodesActivity;
 import io.ghx.vpn.SubsActivity;
 import io.ghx.vpn.SettingsActivity;
 import io.ghx.vpn.WallpaperActivity;
+import io.ghx.vpn.OverridesActivity;
 import io.ghx.vpn.core.Prefs;
 import io.ghx.vpn.ui.*;
 import java.io.File;
@@ -28,7 +29,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Locale;
 
-/** Separate test package, plain Application, no INTERNET permission, no activity lifecycle/core/VPN. */
+/** Separate test package, plain Application, no INTERNET permission/native libs/services. Rendering skips lifecycle; dialogs runs settings-only lifecycle. */
 public final class RenderAudit extends Instrumentation {
     private int rendered;
     private Throwable failure;
@@ -70,9 +71,27 @@ public final class RenderAudit extends Instrumentation {
         try {
             output=new File(getTargetContext().getExternalFilesDir(null),"previews");output.mkdirs();
             WallpaperStore.reset(getTargetContext()); WallpaperStore.aero(getTargetContext(),true); WallpaperStore.blur(getTargetContext(),16);
+            if(suite.equals("dialogs")) {
+                progress("Isolated editor/dialog audit");
+                int count=OverrideAudit.dialogs(this);
+                result.putString("stream","PASS: "+count+" isolated activity/editor checks. No production application/data, network, JNI or VPN.\n");
+                finish(Activity.RESULT_OK,result);return;
+            }
+            if(suite.equals("overrides")) {
+                progress("Override preference audit");
+                int count=OverrideAudit.run(getTargetContext());
+                progress("PASS "+count+" isolated preference checks");
+                for(final int width:new int[]{320,392,600})for(final String variant:new String[]{"","home","appearance","subscriptions","about","dns"}){
+                    progress("Override/category "+width+" "+variant);
+                    sync(new Runnable(){@Override public void run(){try{render(variant.isEmpty()||variant.equals("dns")?OverridesActivity.class:SettingsActivity.class,width,850,width==600?1.5f:1f,width!=600,width==600?"en":"zh",variant);}catch(Throwable t){failure=t;}}});
+                    if(failure!=null)throw new Exception("Override render failed",failure);
+                }
+                result.putString("stream","PASS: "+count+" override preference checks; "+rendered+" isolated override/category layouts. No production data/core/VPN.\n"+output);
+                finish(Activity.RESULT_OK,result);return;
+            }
             if(!suite.startsWith("wallpaper")) {
             final int[][] sizes="scaled".equals(suite)?new int[0][]:"phone".equals(suite)?new int[][]{{320,760},{392,850}}:"tablet".equals(suite)?new int[][]{{600,960},{960,600},{1280,800}}:new int[][]{{320,760},{392,850},{600,960},{960,600},{1280,800}};
-            for(final int[] size:sizes) for(final Class<?> cls:new Class<?>[]{MainActivity.class,NodesActivity.class,SubsActivity.class,SettingsActivity.class,WallpaperActivity.class}) {
+            for(final int[] size:sizes) for(final Class<?> cls:new Class<?>[]{MainActivity.class,NodesActivity.class,SubsActivity.class,SettingsActivity.class,WallpaperActivity.class,OverridesActivity.class}) {
                 progress(cls.getSimpleName()+" "+size[0]+"x"+size[1]);
                 sync(new Runnable(){@Override public void run(){try{render(cls,size[0],size[1],1f,true,"zh");}catch(Throwable t){failure=t;}}});
                 if(failure!=null)throw new Exception("Render failed",failure);
@@ -97,7 +116,8 @@ public final class RenderAudit extends Instrumentation {
         }catch(Throwable t){result.putString("stream",android.util.Log.getStackTraceString(t));finish(Activity.RESULT_CANCELED,result);}
         finally { watchdog.cancel(); if(awake.isHeld())awake.release(); }
     }
-    private void render(Class<?> cls,int width,int height,float font,boolean dark,String language)throws Exception{
+    private void render(Class<?> cls,int width,int height,float font,boolean dark,String language)throws Exception{ render(cls,width,height,font,dark,language,""); }
+    private void render(Class<?> cls,int width,int height,float font,boolean dark,String language,String variant)throws Exception{
         Configuration config=new Configuration(getTargetContext().getResources().getConfiguration());
         config.densityDpi=160;config.screenWidthDp=width;config.screenHeightDp=height;config.smallestScreenWidthDp=Math.min(width,height);
         config.fontScale=font;config.orientation=width>height?Configuration.ORIENTATION_LANDSCAPE:Configuration.ORIENTATION_PORTRAIT;
@@ -119,6 +139,8 @@ public final class RenderAudit extends Instrumentation {
         if(Math.abs(a.getResources().getConfiguration().fontScale-font)>.01f)throw new AssertionError("Font config lost: "+a.getResources().getConfiguration().fontScale);
         a.setTheme(dark?io.ghx.vpn.R.style.LitLink_Theme_Dark:io.ghx.vpn.R.style.LitLink_Theme_Light);
         if(cls==MainActivity.class||cls==SettingsActivity.class)field(a,"prefs",new Prefs(context));
+        if(cls==SettingsActivity.class)field(a,"page",variant.equals("home")?"":variant);
+        if(cls==OverridesActivity.class){field(a,"store",new io.ghx.vpn.core.OverrideStore(context));if(variant.equals("dns"))field(a,"data",io.ghx.vpn.core.ConfigOverrides.empty().with("dns.enable","false"));}
         android.util.Log.i("RenderStep",cls.getSimpleName()+" "+language+" build");
         View body=(View)call(a,"build");
         if(cls==MainActivity.class)call(a,"refreshMode");
@@ -142,9 +164,10 @@ public final class RenderAudit extends Instrumentation {
         android.util.Log.i("RenderStep","measure");
         int widthPx=Ui.dp(a,width),heightPx=Ui.dp(a,height);
         shell.measure(View.MeasureSpec.makeMeasureSpec(widthPx,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(heightPx,View.MeasureSpec.EXACTLY));shell.layout(0,0,widthPx,heightPx);
+        if(cls==OverridesActivity.class&&variant.equals("dns"))((android.widget.ScrollView)body).scrollTo(0,Ui.dp(a,1580));
         android.util.Log.i("RenderStep","draw");
         Bitmap bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bitmap);canvas.scale(width/(float)widthPx,height/(float)heightPx);shell.draw(canvas);
-        String name=cls.getSimpleName()+"-"+width+"x"+height+"-"+language+"-"+font+".png";
+        String name=cls.getSimpleName()+"-"+variant+"-"+width+"x"+height+"-"+language+"-"+font+".png";
         try(FileOutputStream out=new FileOutputStream(new File(output,name))){bitmap.compress(Bitmap.CompressFormat.PNG,100,out);}bitmap.recycle();assertWidths(shell);rendered++;
     }
     private void assertWidths(View view){

@@ -390,7 +390,10 @@ public class MainActivity extends BaseActivity {
 
     private void refreshMode() {
         modeRow.removeAllViews();
-        String cur = prefs.mode();
+        String wanted;
+        try { wanted = prefs.overrides().mode(prefs.mode()); }
+        catch (RuntimeException invalidOverrides) { wanted = prefs.mode(); } // Keep Settings reachable for reset; connection still fails closed.
+        String cur = TunnelService.isRunning() ? Session.runningMode(wanted) : wanted;
         final String[][] modes = {{"direct", L10n.t(this, "直连", "Direct")},
                 {"rule", L10n.t(this, "规则", "Rule")}, {"global", L10n.t(this, "全局", "Global")}};
         for (int i = 0; i < modes.length; i++) {
@@ -400,6 +403,15 @@ public class MainActivity extends BaseActivity {
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
+                    try {
+                        if (prefs.overrides().has("mode")) {
+                            Toast.makeText(MainActivity.this, L10n.t(MainActivity.this, "模式已被覆写；请先在设置 → 覆写中恢复为不修改", "Mode is overridden; set Settings → Overrides → Mode to Unchanged first"), Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                    } catch (RuntimeException invalidOverrides) {
+                        Toast.makeText(MainActivity.this, L10n.t(MainActivity.this, "覆写无效，请在设置 → 覆写中重置后重试", "Invalid overrides; reset them in Settings → Overrides first"), Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     if (key.equals(prefs.mode())) return;
                     prefs.mode(key);
                     refreshMode();
@@ -464,7 +476,7 @@ public class MainActivity extends BaseActivity {
         if (running) {
             statusView.setText(L10n.t(this, "已连接", "Connected"));
             statusView.setTextColor(Ui.OK);
-            statusSub.setText(L10n.t(this, "VPN 接口已建立 · ", "VPN interface established · ") + modeLabel(prefs.mode()));
+            statusSub.setText(L10n.t(this, "VPN 接口已建立 · ", "VPN interface established · ") + modeLabel(Session.runningMode(prefs.mode())));
             toggleBtn.setText(L10n.t(this, "断开", "Disconnect"));
             toggleBtn.setBackground(Ui.stroke(this, Ui.CARD_2, Ui.LINE, 13f, 1f));
             toggleBtn.setTextColor(Ui.TEXT);
@@ -507,7 +519,7 @@ public class MainActivity extends BaseActivity {
                     + ":" + (p == null ? "" : p.getLinkAddresses().toString() + p.getDnsServers().toString());
         } catch (RuntimeException ignored) {}
         return system + ":" + TunnelService.isRunning() + ":" + TunnelService.isStarting()
-                + ":" + prefs.mixedPort() + ":" + prefs.mode() + ":" + Session.selected();
+                + ":" + Session.localProbePort() + ":" + Session.trafficEpoch() + ":" + prefs.mode() + ":" + Session.selected();
     }
 
     private void checkNetworkRoute() {
@@ -529,11 +541,20 @@ public class MainActivity extends BaseActivity {
         if (stopped || isDestroyed()) return;
         ui.removeCallbacks(networkRefresh);
         if (ipBusy) { networkRefreshPending = true; return; }
+        final int port = TunnelService.isStarting() ? -1 : TunnelService.isRunning() ? Session.localProbePort() : 0;
+        if (port < 0) {
+            ipAddrView.setText(L10n.t(this, "检测暂停", "Checks paused"));
+            ipFlagView.setText("");
+            ipMetaView.setText(L10n.t(this, "启动中，或当前混合端口 / 认证 / 绑定设置不支持应用内检测", "Starting, or mixed-port / authentication / bind settings prevent in-app checks"));
+            dnsView.setText(L10n.t(this, "未改用直连检测", "No direct-network fallback"));
+            networkUpdateView.setText(L10n.t(this, "等待兼容的代理配置", "Waiting for compatible proxy configuration"));
+            ui.postDelayed(networkRefresh, NETWORK_INTERVAL_MS);
+            return;
+        }
         ipBusy = true;
         networkRefreshPending = false;
         final long epoch = networkEpoch;
         final String route = currentNetworkRoute();
-        final int port = TunnelService.isRunning() ? prefs.mixedPort() : 0;
         final long began = android.os.SystemClock.elapsedRealtime();
         networkUpdateView.setText(L10n.t(this, "自动更新 · 检测中…", "Auto-refresh · Checking…"));
         new Thread(new Runnable() {
@@ -643,6 +664,11 @@ public class MainActivity extends BaseActivity {
             Toast.makeText(this, L10n.t(this, "已有测速正在进行", "A speed test is already running"), Toast.LENGTH_SHORT).show();
             return;
         }
+        final int port = TunnelService.isStarting() ? -1 : TunnelService.isRunning() ? Session.localProbePort() : 0;
+        if (port < 0) {
+            Toast.makeText(this, L10n.t(this, "当前代理配置不支持应用内测速；不会改用直连", "Current proxy configuration cannot be tested; direct fallback is disabled"), Toast.LENGTH_LONG).show();
+            return;
+        }
         final SpeedTest.Cancellation cancellation = new SpeedTest.Cancellation();
         speedCancellation = cancellation;
         speedView.setText(L10n.t(this, "测速中… 最长15秒 / 下载体上限300MiB",
@@ -651,7 +677,6 @@ public class MainActivity extends BaseActivity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                final int port = TunnelService.isRunning() ? prefs.mixedPort() : 0;
                 final SpeedTest r = SpeedTest.run(port, 15000, 300L * 1024 * 1024, new SpeedTest.Progress() {
                     @Override
                     public void onProgress(final double now, final double avg,

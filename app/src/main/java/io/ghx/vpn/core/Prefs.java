@@ -49,6 +49,8 @@ public final class Prefs {
         sp.edit().putString(K_MODE, v).apply();
     }
 
+    public ConfigOverrides overrides() { return new OverrideStore(appCtx).snapshot(); }
+
     // ---- 端口 / 网络 ----
 
     public int mixedPort() {

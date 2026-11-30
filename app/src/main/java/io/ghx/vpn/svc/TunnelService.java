@@ -133,7 +133,7 @@ public class TunnelService extends VpnService implements Runnable {
             b.addDnsServer(TUN_DNS);
             b.addRoute("0.0.0.0", 0);
             b.setBlocking(false);
-            // ConfigBuilder disables IPv6. Do not install a v6 route the native stack cannot serve.
+            // Core outbound IPv6 may be overridden; Android VPN remains IPv4-only.
             // No allowFamily(AF_INET6): Android blocks the unsupported family instead of leaking it.
             try {
                 b.addDisallowedApplication(getPackageName());
@@ -168,7 +168,7 @@ public class TunnelService extends VpnService implements Runnable {
 
             // nativeLoad already opens ConfigBuilder's mixed-port (HTTP + SOCKS).
             // A second HTTP-only listener on the same port fails; null means failure, never 'ok'.
-            Log.i("本地检测使用配置的 mixed-port=" + new Prefs(this).mixedPort());
+            Log.i(Session.localProbePort() > 0 ? "本地检测使用已载入的混合端口" : "当前配置不提供应用内代理检测");
             String tunError = io.ghx.vpn.core.CoreTunStatus.error();
             if (tunError != null) throw new IllegalStateException(tunError);
             if (stopRequested || Thread.currentThread().isInterrupted()) throw new InterruptedException("已取消");
@@ -184,7 +184,14 @@ public class TunnelService extends VpnService implements Runnable {
                     + nodeCount + L10n.t(this, " 个节点", " nodes"));
             Diag.dump(this, "connected");
 
+            long dnsUpdated = 0;
             while (running) {
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (now - dnsUpdated >= 5000 && Session.CORE_LOCK.tryLock()) {
+                    try { if (running && owner == this) io.ghx.vpn.core.SystemDns.refresh(this); }
+                    finally { Session.CORE_LOCK.unlock(); }
+                    dnsUpdated = now;
+                }
                 String error = io.ghx.vpn.core.CoreTunStatus.error();
                 if (error != null) throw new IllegalStateException(error);
                 try {

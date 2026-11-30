@@ -67,21 +67,33 @@ public final class Session {
 
     /** 应用一份配置目录（内核从 <dir>/config.yaml 读取）。 */
     public static void apply(Context ctx, File cfgDir) throws Exception {
+        ConfigOverrides snapshot = new Prefs(ctx).overrides();
+        apply(ctx, cfgDir, snapshot, snapshot.mode(new Prefs(ctx).mode()), false);
+    }
+
+    private static void apply(Context ctx, File cfgDir, ConfigOverrides snapshot, String mode, boolean probeAllowed) throws Exception {
         CORE_LOCK.lockInterruptibly();
         try {
             requireIdle();
             ensure(ctx);
             Latency.clear();
-            prepareStatistics();
+            active = null;
+            statisticsEndpoint = null;
+            trafficEpoch++; // Pause probes and reject old stats during load or on failure.
+            TrafficStats.Endpoint nextStatistics = prepareOverrides(snapshot);
+            SystemDns.refresh(ctx);
             java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
             String[] err = new String[1];
             pendingLoad = latch;
             try { Bridge.INSTANCE.nativeLoad(new LoadCallback(latch, err), cfgDir.getAbsolutePath()); }
-            catch (UnsatisfiedLinkError e) { latch.countDown(); throw e; }
+            catch (RuntimeException | LinkageError e) { latch.countDown(); throw e; }
             if (!latch.await(40, java.util.concurrent.TimeUnit.SECONDS)) {
                 throw new IllegalStateException("配置载入超时");
             }
             if (err[0] != null) throw new IllegalStateException(err[0]);
+            statisticsEndpoint = nextStatistics;
+            active = new RunningConfig(snapshot, mode, probeAllowed ? snapshot.integer("mixed-port", 7890) : -1);
+            trafficEpoch++;
         } finally {
             CORE_LOCK.unlock();
         }
@@ -94,11 +106,16 @@ public final class Session {
             // 先确认内核空闲，再动 active/config.yaml：否则会覆盖仍在读取的装载输入。
             requireIdle();
             List<Node> nextNodes = sm.collectNodes();
-            File cfg = sm.writeRuntimeConfig();
+            Prefs prefs = new Prefs(ctx);
+            ConfigOverrides snapshot = prefs.overrides();
+            String mode = snapshot.mode(prefs.mode());
+            String base = sm.clashBase();
+            boolean probeAllowed = snapshot.localProbeAllowed() && (snapshot.has("authentication") || !hasAuthentication(base));
+            File cfg = sm.writeRuntimeConfig(snapshot, mode);
             File dir = new File(VpnApp.coreHome(ctx), "active");
             if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("无法创建配置目录");
             ProfileStore.writeFile(new File(dir, "config.yaml"), ProfileStore.readFile(cfg));
-            apply(ctx, dir);
+            apply(ctx, dir, snapshot, mode, probeAllowed);
             setConfigGroups(sm.clashBase());
             nodes = Collections.unmodifiableList(new java.util.ArrayList<Node>(nextNodes));
             restoreSelection(ctx);
@@ -208,31 +225,42 @@ public final class Session {
      * Called only by the existing configuration-load path, never by the dashboard.
      * nativeStartHttp is a forward proxy, NOT the REST controller.
      */
-    private static void prepareStatistics() {
-        try {
-            TrafficStats.Endpoint endpoint = statisticsEndpoint;
-            if (endpoint == null) {
-                int port;
-                try (java.net.ServerSocket reservation = new java.net.ServerSocket(
-                        0, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
-                    port = reservation.getLocalPort();
-                }
-                endpoint = new TrafficStats.Endpoint(port,
-                        java.util.UUID.randomUUID().toString().replace("-", ""));
+    private static TrafficStats.Endpoint prepareOverrides(ConfigOverrides snapshot) throws Exception {
+        int port = -1;
+        for (int attempt = 0; attempt < 32; attempt++) {
+            try (java.net.ServerSocket reservation = new java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
+                int candidate = reservation.getLocalPort();
+                if (!snapshot.reservedPort(candidate)) { port = candidate; break; }
             }
-            String old = Bridge.INSTANCE.nativeReadOverride(1);
-            org.json.JSONObject json = new org.json.JSONObject(old == null || old.trim().isEmpty() ? "{}" : old);
-            java.util.Map<String, Object> previous = new java.util.LinkedHashMap<String, Object>();
-            java.util.Iterator<String> keys = json.keys();
-            while (keys.hasNext()) { String key = keys.next(); previous.put(key, json.get(key)); }
-            Bridge.INSTANCE.nativeWriteOverride(1, new org.json.JSONObject(endpoint.overrides(previous)).toString());
-            statisticsEndpoint = endpoint;
-        } catch (Exception | LinkageError error) {
-            // Statistics failure must not prevent a user-requested connection.
-            statisticsEndpoint = null;
-            Log.i("连接数接口准备失败；网速和流量仍使用内核计数器");
         }
+        if (port < 0) throw new IllegalStateException("无法分配本机控制端口 / No local controller port available");
+        TrafficStats.Endpoint internal = new TrafficStats.Endpoint(port, java.util.UUID.randomUUID().toString().replace("-", ""));
+        // App preferences are the only persistent source. Replace, never merge a previous session.
+        // Fail closed: a rejected override cannot silently load a different/unprotected configuration.
+        Bridge.INSTANCE.nativeClearOverride(0);
+        Object persistent = io.ghx.vpn.sub.Json.parse(Bridge.INSTANCE.nativeReadOverride(0));
+        if (!(persistent instanceof java.util.Map) || !((java.util.Map<?,?>)persistent).isEmpty())
+            throw new IllegalStateException("无法清除旧覆写 / Could not clear old overrides");
+        String content = ConfigOverrides.json(snapshot.sessionMap(internal));
+        Bridge.INSTANCE.nativeWriteOverride(1, content);
+        if (!content.equals(Bridge.INSTANCE.nativeReadOverride(1)))
+            throw new IllegalStateException("覆写写入未确认 / Override write not confirmed");
+        return snapshot.statistics(internal);
     }
+
+    private static boolean hasAuthentication(String yaml) {
+        if (yaml != null) for (String line : yaml.split("\\r?\\n"))
+            if ("authentication".equals(io.ghx.vpn.sub.ClashYaml.topKey(line))) return true;
+        return false; // Conservative: source authentication disables probes unless explicitly overridden.
+    }
+    private static final class RunningConfig {
+        final ConfigOverrides overrides; final String mode; final int probePort;
+        RunningConfig(ConfigOverrides o, String m, int p) { overrides=o; mode=m; probePort=p; }
+    }
+    private static volatile RunningConfig active;
+    /** -1 means explicitly unavailable, never a direct-network fallback. */
+    public static int localProbePort() { RunningConfig r=active; return r == null ? -1 : r.probePort; }
+    public static String runningMode(String fallback) { RunningConfig r=active; return r == null ? fallback : r.mode; }
 
     public static TrafficStats.Endpoint statisticsEndpoint() { return statisticsEndpoint; }
 

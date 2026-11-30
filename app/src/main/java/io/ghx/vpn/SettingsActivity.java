@@ -36,6 +36,7 @@ import io.ghx.vpn.ui.Ui;
 /** Appearance preferences are separate from proxy preferences and never reload the tunnel. */
 public class SettingsActivity extends BaseActivity {
     private Prefs prefs;
+    private String page = "";
     private ScrollView scroller;
     private TextView bypassValue;
     private ColorPickerDialog colorPicker;
@@ -45,6 +46,7 @@ public class SettingsActivity extends BaseActivity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = new Prefs(this);
+        if (savedInstanceState != null) page = savedInstanceState.getString("settings_page", "");
         setContentView(build());
         if (savedInstanceState != null) {
             final int scroll = savedInstanceState.getInt("settings_scroll", 0);
@@ -63,6 +65,7 @@ public class SettingsActivity extends BaseActivity {
     }
 
     @Override protected void onSaveInstanceState(Bundle outState) {
+        outState.putString("settings_page", page);
         if (scroller != null) outState.putInt("settings_scroll", scroller.getScrollY());
         if (colorPicker != null && colorPicker.isShowing()) {
             outState.putBundle("palette_draft", colorPicker.saveDraft());
@@ -91,11 +94,29 @@ public class SettingsActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout head = Ui.row(this);
-        TextView title = Ui.text(this, t("设置", "Settings"), 21f, Ui.TEXT);
+        TextView title = Ui.text(this, pageTitle(), 21f, Ui.TEXT);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         head.addView(title);
         root.addView(head);
 
+        if (!page.isEmpty()) {
+            TextView back = Ui.chip(this, t("‹ 返回设置", "‹ Back to settings"), false);
+            back.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { showHome(); } });
+            root.addView(back);
+        }
+        if (page.isEmpty()) {
+            root.addView(section(t("偏好设置", "Preferences")));
+            root.addView(category("appearance", t("外观", "Appearance"), t("壁纸、语言、主题与配色", "Wallpaper, language, theme and palette")));
+            root.addView(item(t("覆写", "Overrides"), t("常规、控制接口与 DNS · 不自动重连", "General, controller and DNS · No automatic reconnect"), value("›"), new View.OnClickListener() {
+                @Override public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, OverridesActivity.class)); }
+            }));
+            bypassValue = value(""); updateBypassValue();
+            root.addView(item(t("排除的应用", "Excluded apps"), t("选中的应用不走 VPN，直接联网", "Selected apps connect directly, without the VPN"), bypassValue, new View.OnClickListener() {
+                @Override public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, BypassActivity.class)); }
+            }));
+            root.addView(category("subscriptions", t("订阅更新", "Subscription updates"), t("默认更新间隔与导入说明", "Default update interval and import help")));
+            root.addView(category("about", t("关于", "About"), t("版本、更新、反馈、日志、签名与捐赠", "Versions, updates, feedback, logs, signature and donations")));
+        } else if (page.equals("appearance")) {
         root.addView(section(t("外观", "Appearance")));
         root.addView(item(t("Aero 与自定义壁纸", "Aero & wallpaper"),
                 t("毛玻璃、背景图片与模糊强度", "Glass surfaces, background image and blur"), value("›"),
@@ -151,6 +172,7 @@ public class SettingsActivity extends BaseActivity {
         preview.setBackground(Ui.gradient(this, Ui.ACCENT, Ui.ACCENT_2, 24f));
         root.addView(preview);
 
+        } else if (page.equals("subscriptions")) {
         root.addView(section(t("订阅", "Subscriptions")));
         final TextView autoValue = value(autoLabel());
         root.addView(item(t("新订阅默认更新间隔", "Default interval for new subscriptions"),
@@ -165,34 +187,13 @@ public class SettingsActivity extends BaseActivity {
                     }
                 }));
 
-        root.addView(section(t("代理", "Proxy")));
-        root.addView(item(t("混合端口", "Mixed port"),
-                t("HTTP / SOCKS5 共用，范围 1024–65535", "Shared HTTP / SOCKS5 port, range 1024–65535"),
-                value(String.valueOf(prefs.mixedPort())), new View.OnClickListener() {
-                    @Override public void onClick(View v) { portDialog(); }
-                }));
-        final TextView lanValue = value(onOff(prefs.allowLan()));
-        lanValue.setTextColor(prefs.allowLan() ? Ui.OK : Ui.TEXT_DIM);
-        root.addView(item(t("允许局域网连接", "Allow LAN connections"),
-                t("同网络的设备可用本机代理", "Devices on the same network can use this proxy"),
-                lanValue, new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        prefs.allowLan(!prefs.allowLan());
-                        lanValue.setText(onOff(prefs.allowLan()));
-                        lanValue.setTextColor(prefs.allowLan() ? Ui.OK : Ui.TEXT_DIM);
-                        applyIfRunning();
-                    }
-                }));
-        bypassValue = value("");
-        updateBypassValue();
-        root.addView(item(t("排除的应用", "Excluded apps"),
-                t("选中的应用不走 VPN，直接联网", "Selected apps connect directly, without the VPN"),
-                bypassValue, new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        startActivity(new Intent(SettingsActivity.this, BypassActivity.class));
-                    }
-                }));
-
+        TextView note = Ui.text(this,
+                t("支持 Clash / Surfboard / v2ray / ql 混合订阅，可从文件、链接或粘贴导入；默认全局代理。",
+                        "Supports Clash / Surfboard / v2ray / ql mixed subscriptions, importable from a file, a URL or clipboard; global proxy is the default."),
+                12f, Ui.TEXT_DIM);
+        note.setPadding(0, Ui.dp(this, 18), 0, 0);
+        root.addView(note);
+        } else if (page.equals("about")) {
         root.addView(section(t("关于", "About")));
         root.addView(item(t("内核版本", "Core version"), "mihomo", value(Session.coreVersion()), null));
         root.addView(item(t("应用版本", "App version"), "轻连", value(appVersion()), null));
@@ -227,12 +228,7 @@ public class SettingsActivity extends BaseActivity {
                 value(t("赞赏", "Donate")), new View.OnClickListener() {
                     @Override public void onClick(View v) { donateDialog(); }
                 }));
-        TextView note = Ui.text(this,
-                t("支持 Clash / Surfboard / v2ray / ql 混合订阅，可从文件、链接或粘贴导入；默认全局代理。",
-                        "Supports Clash / Surfboard / v2ray / ql mixed subscriptions, importable from a file, a URL or clipboard; global proxy is the default."),
-                12f, Ui.TEXT_DIM);
-        note.setPadding(0, Ui.dp(this, 18), 0, 0);
-        root.addView(note);
+        }
         return scroller;
     }
 
@@ -413,68 +409,14 @@ public class SettingsActivity extends BaseActivity {
         return card;
     }
 
-    private void portDialog() {
-        final EditText edit = new EditText(this);
-        edit.setText(String.valueOf(prefs.mixedPort()));
-        edit.setSelectAllOnFocus(true);
-        edit.setSingleLine(true);
-        edit.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        edit.setContentDescription(t("混合端口", "Mixed port"));
-        edit.setHint("1024–65535");
-        Ui.tintControl(edit);
-        LinearLayout box = Ui.column(this);
-        box.setPadding(Ui.dp(this, 24), Ui.dp(this, 8), Ui.dp(this, 24), 0);
-        box.addView(edit);
-        final AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(t("混合端口", "Mixed port")).setView(box)
-                .setNegativeButton(t("取消", "Cancel"), null)
-                .setPositiveButton(t("保存", "Save"), null).create();
-        dialog.show();
-        Ui.tintDialog(dialog);
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                try {
-                    int port = Integer.parseInt(edit.getText().toString().trim());
-                    if (port < 1024 || port > 65535) {
-                        edit.setError(t("端口需在 1024–65535", "Port must be between 1024 and 65535"));
-                        return;
-                    }
-                    prefs.mixedPort(port);
-                    dialog.dismiss();
-                    final int y = scroller.getScrollY();
-                    setContentView(build());
-                    scroller.post(new Runnable() {
-                        @Override public void run() { scroller.scrollTo(0, y); }
-                    });
-                    applyIfRunning();
-                } catch (NumberFormatException error) {
-                    edit.setError(t("端口无效", "Invalid port"));
-                }
-            }
+    private String pageTitle() {
+        return page.equals("appearance") ? t("外观", "Appearance") : page.equals("subscriptions") ? t("订阅更新", "Subscription updates") : page.equals("about") ? t("关于", "About") : t("设置", "Settings");
+    }
+    private View category(final String id, String title, String subtitle) {
+        return item(title, subtitle, value("›"), new View.OnClickListener() {
+            @Override public void onClick(View v) { page=id; setContentView(build()); }
         });
     }
-
-    /** Existing proxy settings may reload an already-running core, never start a stopped VPN. */
-    private void applyIfRunning() {
-        if (!TunnelService.isRunning() && !TunnelService.isStarting()) return;
-        final android.content.Context app = getApplicationContext();
-        Toast.makeText(this, t("正在应用新设置…", "Applying settings…"), Toast.LENGTH_SHORT).show();
-        new Thread(new Runnable() {
-            @Override public void run() {
-                Session.CORE_LOCK.lock();
-                try {
-                    if (!TunnelService.isRunning() || !Session.isKernelRunning()) return;
-                    Session.reload(app, new io.ghx.vpn.core.SubscriptionManager(app));
-                } catch (final Exception error) {
-                    new Handler(Looper.getMainLooper()).post(new Runnable() {
-                        @Override public void run() {
-                            Toast.makeText(app, L10n.t(app, "设置已保存，但应用失败：",
-                                    "Settings saved, but could not be applied: ") + L10n.error(app, error),
-                                    Toast.LENGTH_LONG).show();
-                        }
-                    });
-                } finally { Session.CORE_LOCK.unlock(); }
-            }
-        }, "settings-apply").start();
-    }
+    public void showHome() { if (!page.isEmpty()) { page=""; bypassValue=null; setContentView(build()); } }
+    @Override public void onBackPressed() { if (!page.isEmpty()) showHome(); else super.onBackPressed(); }
 }

@@ -66,7 +66,7 @@ public final class ScreenShell extends ViewGroup {
     }
     private void navigate(int target) {
         Class<?> cls = target == 0 ? MainActivity.class : target == 1 ? NodesActivity.class : target == 2 ? SubsActivity.class : SettingsActivity.class;
-        if (activity.getClass() == cls) return;
+        if (activity.getClass() == cls) { if (activity instanceof SettingsActivity) ((SettingsActivity) activity).showHome(); return; }
         Intent intent = new Intent(activity, cls).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         activity.startActivity(intent); activity.overridePendingTransition(0, 0);
         if (!(activity instanceof MainActivity)) activity.finish();

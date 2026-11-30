@@ -56,8 +56,8 @@ check(subs.includes('manager.addRemote(name, url, text, autoUpdateMinutes)'), 'U
 check(subs.includes('manager.addRaw(name, text, 0)'), 'file and paste import stay one-shot');
 check(!/addRemote[\s\S]{0,400}(select\(|TunnelService|Session\.)/.test(mgr), 'saving a URL import never selects or starts the VPN');
 const manifest = fs.readFileSync(path.join(root, 'app/src/main/AndroidManifest.xml'), 'utf8');
-check(manifest.includes("android:versionName=\"2.3\""), "versionName is 2.3");
-check(manifest.includes("android:versionCode=\"23\""), "versionCode is 23");
+check(manifest.includes("android:versionName=\"2.4\""), "versionName is 2.4");
+check(manifest.includes("android:versionCode=\"24\""), "versionCode is 24");
 const traffic = src('io/ghx/vpn/ui/TrafficPanel.java');
 const stats = src('io/ghx/vpn/core/TrafficStats.java');
 check(stats.includes('Proxy.NO_PROXY'), 'stats bypass proxy');
@@ -69,8 +69,8 @@ check(!traffic.includes('Session.ensure(') && !traffic.includes('nativeStart'), 
 check(!session.includes('nativeStartHttp('), 'forward proxy must never be mistaken for statistics controller');
 check(session.includes('nativeQueryTrafficNow()') && session.includes('nativeQueryTrafficTotal()'), 'primary statistics use native counters');
 check(session.includes('CORE_LOCK.tryLock(200,'), 'native statistics lock is bounded');
-check(session.includes('nativeReadOverride(1)') && session.includes('nativeWriteOverride(1,'), 'REST enabled through actual session override slot');
-check(session.indexOf('prepareStatistics();') < session.indexOf('Bridge.INSTANCE.nativeLoad('), 'controller override precedes native load');
+check(session.includes('nativeClearOverride(0)') && session.includes('nativeWriteOverride(1,'), 'complete session override replaces stale state');
+check(session.indexOf('prepareOverrides(snapshot)') < session.indexOf('Bridge.INSTANCE.nativeLoad('), 'controller override precedes native load');
 check(stats.includes('127.0.0.1:') && stats.includes('setRequestProperty("Authorization"'), 'REST is authenticated and loopback-only');
 check(stats.includes('setInstanceFollowRedirects(false)'), 'auth token cannot follow redirects');
 check(traffic.includes('reader.cancel()') && traffic.includes('w.interrupt()'), 'paused panel cancels pending work');

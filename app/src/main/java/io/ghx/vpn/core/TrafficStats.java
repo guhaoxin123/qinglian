@@ -38,7 +38,7 @@ public final class TrafficStats {
         public final String address;
         private final String secret;
         public Endpoint(int port, String secret) {
-            if (port < 1 || port > 65535 || secret == null || !secret.matches("[0-9a-f]{32,64}"))
+            if (port < 1 || port > 65535 || secret == null || !secret.matches("[\\x20-\\x7e]{1,256}"))
                 throw new IllegalArgumentException("Invalid statistics endpoint");
             address = "127.0.0.1:" + port;
             this.secret = secret;

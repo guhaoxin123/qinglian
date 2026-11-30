@@ -303,15 +303,20 @@ public final class SubscriptionManager {
     }
 
     /** 生成并写入当前生效的配置文件，返回文件路径。 */
-    public File writeRuntimeConfig() {
+    public File writeRuntimeConfig() { return writeRuntimeConfig(new Prefs(ctx).overrides()); }
+
+    public File writeRuntimeConfig(ConfigOverrides overrides) { return writeRuntimeConfig(overrides, overrides.mode(new Prefs(ctx).mode())); }
+
+    public File writeRuntimeConfig(ConfigOverrides overrides, String effectiveMode) {
         Prefs prefs = new Prefs(ctx);
         List<Node> nodes = collectNodes();
         String base = clashBase();
 
         ConfigBuilder b = new ConfigBuilder()
-                .mode(prefs.mode())
-                .mixedPort(prefs.mixedPort())
-                .allowLan(prefs.allowLan())
+                .mode(effectiveMode)
+                .overrides(overrides)
+                .mixedPort(overrides.integer("mixed-port",7890))
+                .allowLan(overrides.bool("allow-lan",false))
                 .tun(prefs.tun());
         if (base != null) b.base(base);
         else b.nodes(nodes);

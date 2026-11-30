@@ -24,6 +24,52 @@ public final class ConfigBuilder {
     private boolean allowLan;
     private int logLevel = 1;
     private String dnsNameserver = "223.5.5.5";
+    private ConfigOverrides overrides = ConfigOverrides.empty();
+    public ConfigBuilder overrides(ConfigOverrides value) { overrides = value; return this; }
+    /** Structural presence check only; the core validates certificate contents/files on manual load. */
+    private boolean hasTlsCredentials() {
+        if (baseConfig == null) return false;
+        java.util.Map<String,String> credentials = new java.util.HashMap<String,String>();
+        boolean inside = false;
+        int childIndent = -1;
+        String block = null;
+        for (String line : baseConfig.split("\\r?\\n")) {
+            String top = ClashYaml.topKey(line);
+            if (top != null) {
+                if (inside) break;
+                if (!top.equals("tls")) continue;
+                inside = true;
+                String tail = ClashYaml.stripComment(line.substring(line.indexOf(':')+1)).trim();
+                if (tail.startsWith("{") && tail.endsWith("}")) {
+                    for (String pair : ClashYaml.flowList(tail.substring(1,tail.length()-1))) {
+                        int colon = pair.indexOf(':');
+                        if (colon > 0) credentials.put(ClashYaml.scalar(pair.substring(0,colon)), ClashYaml.scalar(pair.substring(colon+1)));
+                    }
+                    break;
+                }
+                if (!tail.isEmpty()) return false; // Anchors/aliases are not validated by this small reader.
+                continue;
+            }
+            if (!inside) continue;
+            String text = ClashYaml.stripComment(line).trim();
+            if (text.isEmpty()) continue;
+            int indent = line.length()-line.replaceFirst("^ +", "").length();
+            if (childIndent < 0) childIndent = indent;
+            if (indent > childIndent && block != null) { credentials.put(block,"block-value"); continue; }
+            if (indent != childIndent) continue;
+            block = null;
+            int colon = text.indexOf(':');
+            if (colon < 1) continue;
+            String key = ClashYaml.scalar(text.substring(0,colon)), val = text.substring(colon+1).trim();
+            if (val.matches("[|>][+-]?[0-9]?")) { block = key; credentials.put(key,""); }
+            else credentials.put(key,ClashYaml.scalar(val));
+        }
+        for (String key : new String[]{"certificate","private-key"}) {
+            String value = credentials.get(key);
+            if (value == null || value.trim().isEmpty() || value.equals("~") || value.equalsIgnoreCase("null")) return false;
+        }
+        return true;
+    }
 
     public ConfigBuilder mode(String m) { mode = m == null ? MODE_DIRECT : m; return this; }
     public ConfigBuilder mixedPort(int p) { mixedPort = p; return this; }
@@ -59,6 +105,9 @@ public final class ConfigBuilder {
     }
 
     public String build() {
+        mode = overrides.mode(mode);
+        if (!overrides.text("external-controller-tls", "").isEmpty() && !hasTlsCredentials())
+            throw new IllegalArgumentException("TLS 控制接口需要原配置中的 tls 证书和私钥 / TLS controller requires source TLS credentials");
         StringBuilder sb = new StringBuilder(4096);
         sb.append("# 轻连 配置（自动生成）\n");
         sb.append("mixed-port: ").append(mixedPort).append('\n');
@@ -256,7 +305,7 @@ public final class ConfigBuilder {
         boolean skipping = false;
         for (String line : yaml.split("\\r?\\n")) {
             String key = ClashYaml.topKey(line);
-            if (key != null) skipping = isOverriddenTopKey(key);
+            if (key != null) skipping = isOverriddenTopKey(key) || (key.equals("hosts") && overrides.has("hosts"));
             // Document delimiters from the subscription must not split the generated config.
             if (line.trim().equals("---") || line.trim().equals("...")) continue;
             if (!skipping) sb.append(line).append('\n');
