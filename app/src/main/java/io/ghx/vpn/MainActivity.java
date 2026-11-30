@@ -122,13 +122,13 @@ public class MainActivity extends BaseActivity {
             }
         });
         ui.postDelayed(tick, 1000);
-        io.ghx.vpn.core.AppUpdates.autoCheck(this);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         if (isAppearanceRecreating()) return;
+        io.ghx.vpn.core.AppUpdates.autoCheck(this);
         stopped = false;
         if (trafficPanel != null) trafficPanel.resume();
         refresh();
@@ -179,37 +179,28 @@ public class MainActivity extends BaseActivity {
         sv.setClipToPadding(false);
 
         LinearLayout root = Ui.column(this);
-        int p = Ui.dp(this, 18);
-        root.setPadding(p, Ui.dp(this, 26), p, Ui.dp(this, 30));
+        int p = Ui.dp(this, 12);
+        root.setPadding(p, Ui.dp(this, 20), p, Ui.dp(this, 24));
         sv.addView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // 顶栏
         LinearLayout head = Ui.row(this);
-        TextView title = Ui.text(this, "轻连", 23f, Ui.TEXT);
+        TextView title = Ui.text(this, L10n.t(this, "仪表盘", "Overview"), 23f, Ui.TEXT);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setLetterSpacing(-0.02f);
         head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView subsBtn = headerAction(L10n.t(this, "订阅", "Subscriptions"), new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, SubsActivity.class));
-            }
-        });
-        head.addView(subsBtn);
-        TextView setBtn = headerAction(L10n.t(this, "设置", "Settings"), new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
-            }
-        });
-        head.addView(setBtn);
         root.addView(head);
+        io.ghx.vpn.ui.AdaptiveGrid overview = new io.ghx.vpn.ui.AdaptiveGrid(this, 300, 2);
+        LinearLayout summary = Ui.column(this);
+        overview.addView(summary);
+        root.addView(overview);
+        Ui.margin(this, overview, 0, 16, 0, 12);
 
         // 主状态卡（渐变压顶）
         LinearLayout hero = Ui.column(this);
-        hero.setBackground(Ui.gradient(this, Ui.CARD_2, Ui.CARD, 20f));
+        hero.setBackground(Ui.surface(this, 20f));
         int hp = Ui.dp(this, 18);
         hero.setPadding(hp, hp, hp, hp);
 
@@ -233,27 +224,27 @@ public class MainActivity extends BaseActivity {
             }
         });
         hero.addView(toggleBtn);
-        root.addView(hero);
-        Ui.margin(this, hero, 0, 16, 0, 12);
+        summary.addView(hero);
+        Ui.margin(this, hero, 0, 0, 0, 12);
 
         // 主页主入口：管理订阅
         LinearLayout addSub = Ui.row(this);
         addSub.setGravity(Gravity.CENTER_VERTICAL);
         addSub.setMinimumHeight(Ui.dp(this, 76));
-        addSub.setPadding(Ui.dp(this, 18), Ui.dp(this, 14), Ui.dp(this, 18), Ui.dp(this, 14));
-        addSub.setBackground(Ui.gradient(this, Ui.ACCENT, Ui.ACCENT_2, 16f));
+        addSub.setPadding(Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 18), Ui.dp(this, 14));
+        addSub.setBackground(Ui.surface(this, 16f));
         android.widget.ImageView addIcon = new android.widget.ImageView(this);
         addIcon.setImageResource(R.drawable.ic_add_subscription);
-        addIcon.setColorFilter(Ui.ON_ACCENT);
-        addSub.addView(addIcon, new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34)));
+        addIcon.setColorFilter(Ui.ACCENT_TEXT);
+        addSub.addView(addIcon, new LinearLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26)));
         LinearLayout addLabels = Ui.column(this);
         addLabels.setPadding(Ui.dp(this, 14), 0, 0, 0);
-        TextView addTitle = Ui.text(this, L10n.t(this, "管理订阅", "Manage subscriptions"), 18f, Ui.ON_ACCENT);
+        TextView addTitle = Ui.text(this, L10n.t(this, "管理订阅", "Manage subscriptions"), 16f, Ui.ACCENT_TEXT);
         addTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         addLabels.addView(addTitle);
-        addLabels.addView(Ui.text(this, L10n.t(this, "添加、更新与切换订阅", "Add, update and switch subscriptions"), 12f, Ui.ON_ACCENT));
+        addLabels.addView(Ui.text(this, L10n.t(this, "添加、更新与切换订阅", "Add, update and switch subscriptions"), 12f, Ui.ACCENT_TEXT));
         addSub.addView(addLabels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        addSub.addView(Ui.text(this, "›", 26f, Ui.ON_ACCENT));
+        addSub.addView(Ui.text(this, "›", 26f, Ui.ACCENT_TEXT));
         addSub.setContentDescription(L10n.t(this, "管理订阅，添加、更新与切换订阅",
                 "Manage subscriptions: add, update and switch subscriptions"));
         addSub.setFocusable(true);
@@ -262,11 +253,11 @@ public class MainActivity extends BaseActivity {
                 startActivity(new Intent(MainActivity.this, SubsActivity.class));
             }
         });
-        root.addView(addSub);
+        summary.addView(addSub);
         Ui.margin(this, addSub, 0, 0, 0, 12);
 
         trafficPanel = new io.ghx.vpn.ui.TrafficPanel(this);
-        root.addView(trafficPanel);
+        overview.addView(trafficPanel);
         Ui.margin(this, trafficPanel, 0, 0, 0, 12);
 
         // 模式
@@ -275,7 +266,7 @@ public class MainActivity extends BaseActivity {
         modeRow = Ui.row(this);
         modeRow.setPadding(0, Ui.dp(this, 10), 0, 0);
         modeCard.addView(modeRow);
-        root.addView(modeCard);
+        summary.addView(modeCard);
         Ui.margin(this, modeCard, 0, 0, 0, 12);
 
         // 节点
@@ -300,8 +291,11 @@ public class MainActivity extends BaseActivity {
         nodeInfoView = Ui.text(this, "", 11f, Ui.TEXT_DIM);
         nodeInfoView.setPadding(0, Ui.dp(this, 4), 0, 0);
         nodeCard.addView(nodeInfoView);
-        root.addView(nodeCard);
+        summary.addView(nodeCard);
         Ui.margin(this, nodeCard, 0, 0, 0, 12);
+
+        io.ghx.vpn.ui.AdaptiveGrid details = new io.ghx.vpn.ui.AdaptiveGrid(this, 300, 2);
+        root.addView(details);
 
         // 网络检测（出口 IP / DNS）
         LinearLayout netCard = Ui.card(this);
@@ -351,7 +345,7 @@ public class MainActivity extends BaseActivity {
         netScope.setPadding(0, Ui.dp(this, 4), 0, 0);
         netCard.addView(netScope);
 
-        root.addView(netCard);
+        details.addView(netCard);
         Ui.margin(this, netCard, 0, 0, 0, 12);
 
         // 测速
@@ -374,7 +368,7 @@ public class MainActivity extends BaseActivity {
         speedView.setLineSpacing(Ui.dp(this, 3), 1f);
         speedView.setPadding(0, Ui.dp(this, 10), 0, 0);
         speedCard.addView(speedView);
-        root.addView(speedCard);
+        details.addView(speedCard);
 
         return sv;
     }
@@ -413,8 +407,10 @@ public class MainActivity extends BaseActivity {
                 }
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = Ui.dp(this, 8);
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            chip.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+            chip.setTextSize(12f);
+            lp.rightMargin = i == modes.length - 1 ? 0 : Ui.dp(this, 4);
             modeRow.addView(chip, lp);
         }
     }
@@ -712,16 +708,19 @@ public class MainActivity extends BaseActivity {
     // ---------------- 操作 ----------------
 
     private void reloadIfRunning() {
-        if (!TunnelService.isRunning()) return;
+        if (!io.ghx.vpn.core.SessionTasks.admitReload(TunnelService.isRunning(), TunnelService.isStarting())) return;
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    Session.CORE_LOCK.lockInterruptibly();
-                    try {
-                        if (TunnelService.isRunning() && Session.isKernelRunning())
-                            Session.reload(MainActivity.this, new SubscriptionManager(MainActivity.this));
-                    } finally { Session.CORE_LOCK.unlock(); }
+                    io.ghx.vpn.core.SessionTasks.runWhenRunning(Session.CORE_LOCK,
+                            new io.ghx.vpn.core.SessionTasks.State() {
+                                public boolean running() { return TunnelService.isRunning() && Session.isKernelRunning(); }
+                            }, new io.ghx.vpn.core.SessionTasks.Task() {
+                                public void run() throws Exception {
+                                    Session.reload(MainActivity.this, new SubscriptionManager(MainActivity.this));
+                                }
+                            });
                 } catch (final Exception error) {
                     ui.post(new Runnable() { public void run() {
                         if (!isDestroyed()) Toast.makeText(MainActivity.this,

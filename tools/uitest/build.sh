@@ -1,0 +1,21 @@
+#!/system/bin/sh
+# Isolated offline APK: test-only bounded wake lock; no network, service or native libs executed.
+set -eu
+TC=/data/local/tmp/tc
+J=$TC/jvm/java-17-openjdk/bin
+P=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
+OUT=$P/uitest-build
+mkdir "$OUT"
+mkdir "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/apk"
+export LD_LIBRARY_PATH=$TC/jvm/java-17-openjdk/lib:$TC/jvm/java-17-openjdk/lib/server:$TC/lib
+$TC/aapt2 compile --dir "$P/app/src/main/res" -o "$OUT/res.zip"
+$TC/aapt2 link -o "$OUT/base.apk" -I "$TC/android.jar" --manifest "$P/tools/uitest/AndroidManifest.xml" --java "$OUT/gen" --custom-package io.ghx.vpn -R "$OUT/res.zip" --min-sdk-version 24 --target-sdk-version 35 --auto-add-overlay
+find "$P/app/src/main/java" "$OUT/gen" "$P/tools/uitest" -name '*.java' > "$OUT/sources.txt"
+$J/javac -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath "$TC/android.jar" -d "$OUT/classes" @"$OUT/sources.txt"
+find "$OUT/classes" -name '*.class' > "$OUT/classes.txt"
+$J/java -cp "$TC/d8.jar" com.android.tools.r8.D8 --min-api 24 --lib "$TC/android.jar" --output "$OUT/dex" @"$OUT/classes.txt"
+(cd "$OUT/apk" && unzip -q "$OUT/base.apk")
+cp "$OUT/dex/classes.dex" "$OUT/apk/classes.dex"
+$J/javac -nowarn -d "$OUT" "$P/tools/ZipPack.java"
+$J/java -cp "$OUT" ZipPack "$OUT/apk" "$OUT/unsigned.apk"
+$J/java -jar "$TC/apksigner.jar" sign --ks "$TC/litlink.jks" --ks-type JKS --ks-pass pass:litlink123 --key-pass pass:litlink123 --out "$OUT/ui-audit.apk" "$OUT/unsigned.apk"

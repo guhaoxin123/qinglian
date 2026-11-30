@@ -107,6 +107,8 @@ public final class Appearance {
         // Override only appearance fields: copying the entire configuration would freeze
         // orientation, density and screen size in this context after a multi-window resize.
         Configuration config = new Configuration();
+        // A new Configuration defaults fontScale to 1, not UNDEFINED; inherit accessibility sizing.
+        config.fontScale = 0f;
         Locale locale = locale(base);
         config.setLocales(new LocaleList(locale));
         config.setLayoutDirection(locale);
@@ -120,7 +122,7 @@ public final class Appearance {
     public static String signature(Context context) {
         return language(context) + '|' + locale(context).toLanguageTag() + '|'
                 + theme(context) + '|' + isDark(context) + '|'
-                + isDynamic(context) + '|' + accent(context);
+                + isDynamic(context) + '|' + accent(context) + '|' + WallpaperStore.signature(context);
     }
 
     public static void applyPalette(Context context) {

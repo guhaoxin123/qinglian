@@ -53,17 +53,17 @@ public final class V2rayUriParser {
 
     public static Node parseOne(String uri) {
         String t = uri.trim();
-        if (t.startsWith("vmess://")) return vmess(t.substring(8));
-        if (t.startsWith("vless://")) return vless(t.substring(8));
-        if (t.startsWith("trojan://")) return trojan(t.substring(9));
-        if (t.startsWith("ss://")) return shadowsocks(t.substring(5));
-        if (t.startsWith("hysteria2://")) return hysteria2(t.substring(12));
-        if (t.startsWith("hy2://")) return hysteria2(t.substring(6));
-        if (t.startsWith("tuic://")) return tuic(t.substring(8));
-        if (t.startsWith("socks5://")) return socks(t.substring(9), "socks5");
-        if (t.startsWith("socks://")) return socks(t.substring(8), "socks5");
-        if (t.startsWith("http://") && t.indexOf('@') > 0) return socks(t.substring(7), "http");
-        if (t.startsWith("https://") && t.indexOf('@') > 0) return socks(t.substring(8), "http");
+        if (t.startsWith("vmess://")) return vmess(t.substring("vmess://".length()));
+        if (t.startsWith("vless://")) return vless(t.substring("vless://".length()));
+        if (t.startsWith("trojan://")) return trojan(t.substring("trojan://".length()));
+        if (t.startsWith("ss://")) return shadowsocks(t.substring("ss://".length()));
+        if (t.startsWith("hysteria2://")) return hysteria2(t.substring("hysteria2://".length()));
+        if (t.startsWith("hy2://")) return hysteria2(t.substring("hy2://".length()));
+        if (t.startsWith("tuic://")) return tuic(t.substring("tuic://".length()));
+        if (t.startsWith("socks5://")) return socks(t.substring("socks5://".length()), "socks5", false);
+        if (t.startsWith("socks://")) return socks(t.substring("socks://".length()), "socks5", false);
+        if (t.startsWith("http://") && t.indexOf('@') > 0) return socks(t.substring("http://".length()), "http", false);
+        if (t.startsWith("https://") && t.indexOf('@') > 0) return socks(t.substring("https://".length()), "http", true);
         return null;
     }
 
@@ -112,26 +112,60 @@ public final class V2rayUriParser {
         return q < 0 ? s : s.substring(0, q);
     }
 
+    /** Userinfo is scoped to the authority, never a path/query containing '@'. */
+    private static int userInfoEnd(String rest) {
+        int end = rest.length(), q = rest.indexOf('?'), slash = rest.indexOf('/');
+        if (q >= 0) end = Math.min(end, q);
+        if (slash >= 0) end = Math.min(end, slash);
+        return rest.lastIndexOf('@', end - 1);
+    }
+
+    /** Read only the authority; a URI path or query is never part of its port. */
     private static String[] splitHostPort(String s, int defPort) {
         String hp = stripQuery(s);
+        int slash = hp.indexOf('/');
+        if (slash >= 0) hp = hp.substring(0, slash);
         String host = hp;
         int port = defPort;
-        if (hp.startsWith("[")) { // ipv6
+        if (hp.startsWith("[")) { // IPv6 literals must keep their matching brackets.
             int close = hp.indexOf(']');
-            if (close > 0) {
-                host = hp.substring(1, close);
-                if (close + 2 < hp.length() && hp.charAt(close + 1) == ':') {
-                    port = toInt(hp.substring(close + 2), defPort);
-                }
+            if (close <= 1) throw new IllegalArgumentException("无效的节点地址");
+            host = hp.substring(1, close);
+            if (host.indexOf(':') < 0 || host.indexOf('[') >= 0)
+                throw new IllegalArgumentException("无效的 IPv6 地址");
+            if (close + 1 < hp.length()) {
+                if (hp.charAt(close + 1) != ':') throw new IllegalArgumentException("无效的节点地址");
+                port = explicitPort(hp.substring(close + 2));
             }
         } else {
             int colon = hp.lastIndexOf(':');
-            if (colon > 0) {
+            if (colon >= 0) {
+                if (hp.indexOf(':') != colon) throw new IllegalArgumentException("IPv6 地址必须使用方括号");
                 host = hp.substring(0, colon);
-                port = toInt(hp.substring(colon + 1), defPort);
+                port = explicitPort(hp.substring(colon + 1));
             }
         }
+        if (host.length() == 0 || host.indexOf('[') >= 0 || host.indexOf(']') >= 0)
+            throw new IllegalArgumentException("无效的节点地址");
+        for (int i = 0; i < host.length(); i++) {
+            if (Character.isWhitespace(host.charAt(i)) || host.charAt(i) == '@')
+                throw new IllegalArgumentException("无效的节点地址");
+        }
         return new String[]{host, String.valueOf(port)};
+    }
+
+    /** An omitted port uses the protocol default; an explicit invalid port never does. */
+    private static int explicitPort(String value) {
+        if (value.length() == 0) throw new IllegalArgumentException("节点端口为空");
+        int port = 0;
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c < '0' || c > '9') throw new IllegalArgumentException("无效的节点端口");
+            port = port * 10 + c - '0';
+            if (port > 65535) throw new IllegalArgumentException("节点端口超出范围");
+        }
+        if (port == 0) throw new IllegalArgumentException("节点端口超出范围");
+        return port;
     }
 
     private static int toInt(String s, int def) {
@@ -212,14 +246,22 @@ public final class V2rayUriParser {
 
     /** vmess://base64(json) */
     private static Node vmess(String body) {
-        String json = B64.decodeUtf8(body);
-        if (json.indexOf('{') < 0) { // 少数客户端是明文 uri 形式
-            return vmessUri(body);
-        }
+        String[] holder = new String[]{body};
+        String fragment = takeName(holder, "");
+        if (userInfoEnd(holder[0]) >= 0) return vmessUri(body);
+        String json = B64.decodeUtf8(holder[0]);
         Map<String, Object> m = Json.parseObject(json);
         String server = Json.str(m, "add");
-        int port = Json.i(m, "port", 443);
-        String name = Json.str(m, "ps", server + ":" + port);
+        int port = 443;
+        if (m.containsKey("port")) {
+            Object rawPort = m.get("port");
+            if (rawPort instanceof Number) {
+                try { port = new java.math.BigDecimal(rawPort.toString()).intValueExact(); }
+                catch (ArithmeticException | NumberFormatException error) { throw new IllegalArgumentException("无效的节点端口"); }
+                if (port < 1 || port > 65535) throw new IllegalArgumentException("节点端口超出范围");
+            } else port = explicitPort(rawPort instanceof String ? ((String) rawPort).trim() : "");
+        }
+        String name = fragment.length() > 0 ? fragment : Json.str(m, "ps", server + ":" + port);
         if (server == null || server.length() == 0) return null;
 
         Node n = new Node("vmess", name, server, port);
@@ -246,7 +288,7 @@ public final class V2rayUriParser {
         String[] h = new String[]{"vmess://" + body};
         String name = takeName(h, "vmess");
         String rest = h[0].substring("vmess://".length());
-        int at = rest.indexOf('@');
+        int at = userInfoEnd(rest);
         if (at < 0) return null;
         String uuid = dec(rest.substring(0, at));
         String[] hp = splitHostPort(rest.substring(at + 1), 443);
@@ -264,7 +306,7 @@ public final class V2rayUriParser {
         String[] h = new String[]{"vless://" + body};
         String name = takeName(h, "vless");
         String rest = h[0].substring("vless://".length());
-        int at = rest.indexOf('@');
+        int at = userInfoEnd(rest);
         if (at < 0) return null;
         String uuid = dec(rest.substring(0, at));
         Map<String, String> q = query(rest);
@@ -284,7 +326,7 @@ public final class V2rayUriParser {
         String[] h = new String[]{"trojan://" + body};
         String name = takeName(h, "trojan");
         String rest = h[0].substring("trojan://".length());
-        int at = rest.indexOf('@');
+        int at = userInfoEnd(rest);
         if (at < 0) return null;
         String pwd = dec(rest.substring(0, at));
         Map<String, String> q = query(rest);
@@ -327,7 +369,10 @@ public final class V2rayUriParser {
         String method = null, pwd = null, host = null;
         int port = 8388;
 
-        int at = main.lastIndexOf('@');
+        // A Base64 userinfo may contain '/', but no '@': locate it before scoping the path.
+        int firstAt = main.indexOf('@');
+        int pathAt = firstAt < 0 ? -1 : main.indexOf('/', firstAt + 1);
+        int at = main.lastIndexOf('@', pathAt < 0 ? main.length() - 1 : pathAt - 1);
         if (at > 0) {
             // SIP002 permits percent-encoded plain userinfo and URL-safe base64 userinfo.
             // Decode the URI layer once; base64 payload passwords must stay byte-for-byte.
@@ -414,7 +459,7 @@ public final class V2rayUriParser {
         String name = takeName(h, "hysteria2");
         String rest = h[0].substring("hysteria2://".length());
         Map<String, String> q = query(rest);
-        int at = rest.indexOf('@');
+        int at = userInfoEnd(rest);
         String auth;
         String hostpart;
         if (at > 0) {
@@ -450,16 +495,16 @@ public final class V2rayUriParser {
         String[] h = new String[]{"tuic://" + body};
         String name = takeName(h, "tuic");
         String rest = h[0].substring("tuic://".length());
-        int at = rest.lastIndexOf('@');
+        int at = userInfoEnd(rest);
         if (at < 0) return null;
-        String cred = dec(rest.substring(0, at));
+        String cred = rest.substring(0, at);
         Map<String, String> q = query(rest);
         String[] hp = splitHostPort(rest.substring(at + 1), 443);
         Node n = new Node("tuic", name, hp[0], toInt(hp[1], 443));
         int c = cred.indexOf(':');
         if (c > 0) {
-            n.put("uuid", cred.substring(0, c));
-            n.put("password", cred.substring(c + 1));
+            n.put("uuid", dec(cred.substring(0, c)));
+            n.put("password", dec(cred.substring(c + 1)));
         }
         String sni = q.get("sni");
         if (sni != null) n.put("sni", sni);
@@ -470,25 +515,25 @@ public final class V2rayUriParser {
     }
 
     /** socks5://user:pass@host:port#name → 同时可用于 http 代理。 */
-    private static Node socks(String body, String type) {
+    private static Node socks(String body, String type, boolean tls) {
         String[] h = new String[]{type + "://" + body};
         String name = takeName(h, type);
         String rest = h[0].substring(type.length() + 3);
-        int at = rest.lastIndexOf('@');
-        if (at < 0) return null;
-        String cred = dec(rest.substring(0, at));
-        String[] hp = splitHostPort(rest.substring(at + 1), 1080);
+        int at = userInfoEnd(rest);
+        String cred = at < 0 ? "" : rest.substring(0, at);
+        int defaultPort = "http".equals(type) ? (tls ? 443 : 80) : 1080;
+        String[] hp = splitHostPort(rest.substring(at + 1), defaultPort);
 
-        Node n = new Node(type, name, hp[0], toInt(hp[1], 1080));
+        Node n = new Node(type, name, hp[0], toInt(hp[1], defaultPort));
         int c = cred.indexOf(':');
         if (c > 0) {
-            n.put("username", cred.substring(0, c));
-            n.put("password", cred.substring(c + 1));
+            n.put("username", dec(cred.substring(0, c)));
+            n.put("password", dec(cred.substring(c + 1)));
         }
         if ("socks5".equals(type)) {
             n.put("udp", true);
         } else {
-            n.put("tls", false);
+            n.put("tls", tls);
         }
         return n;
     }

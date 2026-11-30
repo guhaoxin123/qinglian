@@ -91,22 +91,17 @@ public class SettingsActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout head = Ui.row(this);
-        TextView back = Ui.text(this, t("‹ 返回", "‹ Back"), 15f, Ui.ACCENT_TEXT);
-        back.setGravity(Gravity.CENTER_VERTICAL);
-        back.setMinHeight(Ui.dp(this, 48));
-        back.setMinWidth(Ui.dp(this, 64));
-        back.setPadding(0, 0, Ui.dp(this, 14), 0);
-        back.setContentDescription(t("返回", "Back"));
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { finish(); }
-        });
-        head.addView(back);
         TextView title = Ui.text(this, t("设置", "Settings"), 21f, Ui.TEXT);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         head.addView(title);
         root.addView(head);
 
         root.addView(section(t("外观", "Appearance")));
+        root.addView(item(t("Aero 与自定义壁纸", "Aero & wallpaper"),
+                t("毛玻璃、背景图片与模糊强度", "Glass surfaces, background image and blur"), value("›"),
+                new View.OnClickListener() { @Override public void onClick(View v) {
+                    startActivity(new Intent(SettingsActivity.this, WallpaperActivity.class));
+                } }));
         root.addView(item(t("语言", "Language"), t("仅更改应用界面语言", "Change the app language only"),
                 value(languageLabel()), new View.OnClickListener() {
                     @Override public void onClick(View v) { languageDialog(); }
@@ -392,7 +387,7 @@ public class SettingsActivity extends BaseActivity {
         texts.addView(sub);
         row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         // Long translations and large font sizes remain scrollable instead of squeezing the title.
-        if (getResources().getConfiguration().screenWidthDp < 360
+        if (getResources().getConfiguration().screenWidthDp < 520
                 || getResources().getConfiguration().fontScale > 1.2f) {
             row.removeView(texts);
             texts.setLayoutParams(new LinearLayout.LayoutParams(

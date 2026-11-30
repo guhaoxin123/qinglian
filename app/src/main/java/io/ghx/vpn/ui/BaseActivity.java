@@ -27,6 +27,10 @@ public class BaseActivity extends Activity {
         applySystemBars();
     }
 
+    @Override public void setContentView(View view) {
+        super.setContentView(new ScreenShell(this, view));
+    }
+
     @Override public void onContentChanged() {
         super.onContentChanged();
         final View content = findViewById(android.R.id.content);

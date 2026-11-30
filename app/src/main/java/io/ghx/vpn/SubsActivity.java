@@ -53,7 +53,7 @@ public class SubsActivity extends BaseActivity {
     private static final String STATE_IMPORT = "document_import_phase";
 
     private SubscriptionManager subs;
-    private LinearLayout list;
+    private io.ghx.vpn.ui.AdaptiveGrid list;
     private TextView hint;
     private TextView importStatus;
     private ImportState pending;
@@ -170,19 +170,12 @@ public class SubsActivity extends BaseActivity {
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Ui.BG);
         LinearLayout content = Ui.column(this);
-        int p = Ui.dp(this, 16);
-        content.setPadding(p, Ui.dp(this, 26), p, Ui.dp(this, 30));
+        int p = Ui.dp(this, 12);
+        content.setPadding(p, Ui.dp(this, 20), p, Ui.dp(this, 24));
         sv.addView(content, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout head = Ui.row(this);
-        TextView back = Ui.text(this, "‹", 22f, Ui.ACCENT_TEXT);
-        back.setContentDescription(L10n.t(this, "返回", "Back"));
-        back.setPadding(0, 0, Ui.dp(this, 10), 0);
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { finish(); }
-        });
-        head.addView(back);
-        TextView title = Ui.text(this, L10n.t(this, "配置", "Profiles"), 19f, Ui.TEXT);
+        TextView title = Ui.text(this, L10n.t(this, "配置", "Profiles"), 23f, Ui.TEXT);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         head.addView(title);
         content.addView(head);
@@ -190,7 +183,7 @@ public class SubsActivity extends BaseActivity {
                 "Tap a card to select · Clash / Surfboard / v2ray / ql mixed"), 12f, Ui.TEXT_DIM);
         hint.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 16));
         content.addView(hint);
-        list = Ui.column(this);
+        list = new io.ghx.vpn.ui.AdaptiveGrid(this, 310, 2);
         content.addView(list);
         LinearLayout buttons = Ui.row(this);
         TextView add = fillBtn(L10n.t(this, "＋ 添加订阅", "+ Add subscription"), true);

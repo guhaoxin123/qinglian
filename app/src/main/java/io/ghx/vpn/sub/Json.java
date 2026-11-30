@@ -10,15 +10,21 @@ public final class Json {
 
     private final String s;
     private int i;
+    private int depth;
+    private static final int MAX_DEPTH = 64;
+    private IllegalArgumentException invalid() { return new IllegalArgumentException("无效的 JSON 数据"); }
 
     private Json(String s) {
         this.s = s;
     }
 
     public static Object parse(String text) {
+        if (text == null) throw new IllegalArgumentException("无效的 JSON 数据");
         Json p = new Json(text);
         p.ws();
         Object v = p.value();
+        p.ws();
+        if (p.i != text.length()) throw p.invalid();
         return v;
     }
 
@@ -37,101 +43,107 @@ public final class Json {
     }
 
     private Object value() {
-        if (i >= s.length()) return null;
+        if (i >= s.length()) throw invalid();
         char c = s.charAt(i);
-        if (c == '{') return object();
-        if (c == '[') return array();
+        if (c == '{' || c == '[') {
+            if (++depth > MAX_DEPTH) throw invalid();
+            try { return c == '{' ? object() : array(); }
+            finally { depth--; }
+        }
         if (c == '"') return string();
-        if (c == 't') { i += 4; return Boolean.TRUE; }
-        if (c == 'f') { i += 5; return Boolean.FALSE; }
-        if (c == 'n') { i += 4; return null; }
-        return number();
+        if (c == 't' && s.startsWith("true", i)) { i += 4; return Boolean.TRUE; }
+        if (c == 'f' && s.startsWith("false", i)) { i += 5; return Boolean.FALSE; }
+        if (c == 'n' && s.startsWith("null", i)) { i += 4; return null; }
+        if (c == '-' || (c >= '0' && c <= '9')) return number();
+        throw invalid();
     }
-
+    private boolean take(char c) {
+        if (i < s.length() && s.charAt(i) == c) { i++; return true; }
+        return false;
+    }
     private Map<String, Object> object() {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
-        i++; // {
-        ws();
-        if (i < s.length() && s.charAt(i) == '}') { i++; return m; }
-        while (i < s.length()) {
+        i++; ws();
+        if (take('}')) return m;
+        for (;;) {
+            String k = string(); ws();
+            if (!take(':')) throw invalid();
             ws();
-            String k = string();
+            if (m.containsKey(k)) throw invalid();
+            m.put(k, value()); ws();
+            if (take('}')) return m;
+            if (!take(',')) throw invalid();
             ws();
-            if (i < s.length() && s.charAt(i) == ':') i++;
-            ws();
-            m.put(k, value());
-            ws();
-            if (i < s.length() && s.charAt(i) == ',') { i++; continue; }
-            if (i < s.length() && s.charAt(i) == '}') { i++; break; }
-            break;
         }
-        return m;
     }
-
     private List<Object> array() {
         List<Object> l = new ArrayList<Object>();
-        i++; // [
-        ws();
-        if (i < s.length() && s.charAt(i) == ']') { i++; return l; }
-        while (i < s.length()) {
+        i++; ws();
+        if (take(']')) return l;
+        for (;;) {
+            l.add(value()); ws();
+            if (take(']')) return l;
+            if (!take(',')) throw invalid();
             ws();
-            l.add(value());
-            ws();
-            if (i < s.length() && s.charAt(i) == ',') { i++; continue; }
-            if (i < s.length() && s.charAt(i) == ']') { i++; break; }
-            break;
         }
-        return l;
     }
-
     private String string() {
+        if (!take('"')) throw invalid();
         StringBuilder sb = new StringBuilder();
-        if (i < s.length() && s.charAt(i) == '"') i++;
         while (i < s.length()) {
             char c = s.charAt(i++);
-            if (c == '"') break;
-            if (c == '\\' && i < s.length()) {
-                char e = s.charAt(i++);
-                switch (e) {
-                    case 'n': sb.append('\n'); break;
-                    case 't': sb.append('\t'); break;
-                    case 'r': sb.append('\r'); break;
-                    case 'b': sb.append('\b'); break;
-                    case 'f': sb.append('\f'); break;
-                    case 'u':
-                        if (i + 4 <= s.length()) {
-                            try {
-                                sb.append((char) Integer.parseInt(s.substring(i, i + 4), 16));
-                            } catch (NumberFormatException ignored) {
-                            }
-                            i += 4;
-                        }
-                        break;
-                    default: sb.append(e);
-                }
-            } else {
-                sb.append(c);
+            if (c == '"') return sb.toString();
+            if (c < 0x20) throw invalid();
+            if (c != '\\') { sb.append(c); continue; }
+            if (i == s.length()) throw invalid();
+            char e = s.charAt(i++);
+            switch (e) {
+                case '"': case '\\': case '/': sb.append(e); break;
+                case 'n': sb.append('\n'); break;
+                case 't': sb.append('\t'); break;
+                case 'r': sb.append('\r'); break;
+                case 'b': sb.append('\b'); break;
+                case 'f': sb.append('\f'); break;
+                case 'u':
+                    if (i + 4 > s.length()) throw invalid();
+                    int code = 0;
+                    for (int j = 0; j < 4; j++) {
+                        char hex = s.charAt(i++);
+                        int digit = hex >= '0' && hex <= '9' ? hex - '0' : hex >= 'a' && hex <= 'f' ? hex - 'a' + 10 : hex >= 'A' && hex <= 'F' ? hex - 'A' + 10 : -1;
+                        if (digit < 0) throw invalid();
+                        code = (code << 4) | digit;
+                    }
+                    sb.append((char) code); break;
+                default: throw invalid();
             }
         }
-        return sb.toString();
+        throw invalid();
     }
-
+    private boolean digit() { return i < s.length() && s.charAt(i) >= '0' && s.charAt(i) <= '9'; }
     private Object number() {
-        int st = i;
-        while (i < s.length()) {
-            char c = s.charAt(i);
-            if ((c >= '0' && c <= '9') || c == '-' || c == '+' || c == '.' || c == 'e' || c == 'E') i++;
-            else break;
+        int start = i;
+        take('-');
+        if (take('0')) { if (digit()) throw invalid(); }
+        else {
+            if (!digit()) throw invalid();
+            while (digit()) i++;
         }
-        String t = s.substring(st, i);
+        if (take('.')) {
+            if (!digit()) throw invalid();
+            while (digit()) i++;
+        }
+        if (take('e') || take('E')) {
+            if (!take('+')) take('-');
+            if (!digit()) throw invalid();
+            while (digit()) i++;
+        }
+        String text = s.substring(start, i);
         try {
-            if (t.indexOf('.') < 0 && t.indexOf('e') < 0 && t.indexOf('E') < 0) {
-                return Long.valueOf(Long.parseLong(t));
+            if (text.indexOf('.') < 0 && text.indexOf('e') < 0 && text.indexOf('E') < 0) {
+                try { return Long.valueOf(text); } catch (NumberFormatException overflow) { }
             }
-            return Double.valueOf(Double.parseDouble(t));
-        } catch (NumberFormatException e) {
-            return t;
-        }
+            return new java.math.BigDecimal(text);
+        } catch (NumberFormatException error) { throw invalid(); }
     }
 
     // ---------- 取值助手 ----------

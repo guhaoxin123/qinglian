@@ -27,16 +27,16 @@ public final class TrafficPanel extends LinearLayout {
     public TrafficPanel(Context c) {
         super(c); setOrientation(VERTICAL);
         LinearLayout card = Ui.card(c);
-        card.addView(Ui.text(c, L10n.t(c,"网络速度","Network speed"),18,Ui.TEXT));
+        card.addView(Ui.text(c, L10n.t(c,"网络速度","Network speed"),16,Ui.TEXT));
         graph = new Graph(c); card.addView(graph,new LayoutParams(-1,Ui.dp(c,110)));
-        speed = Ui.text(c,"↑ 0 B/s     ↓ 0 B/s",20,Ui.TEXT); card.addView(speed);
+        speed = Ui.text(c,"↑ 0 B/s     ↓ 0 B/s",16,Ui.TEXT); card.addView(speed);
         state = Ui.text(c,L10n.t(c,"仅统计代理内核流量 · 每秒刷新","Proxy core traffic · Every second"),11,Ui.TEXT_DIM);card.addView(state);
         addView(card); Ui.margin(c,card,0,0,0,12);
         LinearLayout row = Ui.row(c);
         LinearLayout a = Ui.card(c), b = Ui.card(c);
-        a.addView(Ui.text(c,L10n.t(c,"活跃连接","Active connections"),14,Ui.TEXT_MID));
+        a.addView(Ui.text(c,L10n.t(c,"活跃连接","Active connections"),12,Ui.TEXT_MID));
         connections = Ui.text(c,"0",32,Ui.TEXT);a.addView(connections);
-        b.addView(Ui.text(c,L10n.t(c,"流量使用","Traffic usage"),14,Ui.TEXT_MID));
+        b.addView(Ui.text(c,L10n.t(c,"流量使用","Traffic usage"),12,Ui.TEXT_MID));
         totals=Ui.text(c,"↑ 0 B\n↓ 0 B",18,Ui.TEXT);b.addView(totals);
         LayoutParams left=new LayoutParams(0,-1,1);left.rightMargin=Ui.dp(c,12);
         row.addView(a,left);row.addView(b,new LayoutParams(0,-1,1));addView(row);

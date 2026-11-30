@@ -193,12 +193,19 @@ public final class DocumentImport {
     private static int clashCount(String text) throws ImportException {
         String[] lines = text.split("\r?\n");
         boolean providers = false, groups = false;
+        boolean seenProviders = false, seenGroups = false;
         int start = -1, end = lines.length;
         String tail = "";
         for (int i = 0; i < lines.length; i++) {
             String key = ClashYaml.topKey(lines[i]);
-            if ("proxy-providers".equals(key)) providers = sectionHasValue(lines, i);
-            if ("proxy-groups".equals(key)) groups = sectionHasValue(lines, i);
+            if ("proxy-providers".equals(key)) {
+                if (seenProviders) throw new ImportException(Problem.MALFORMED);
+                seenProviders = true; checkAuxiliaryFlow(lines, i, false); providers = sectionHasValue(lines, i);
+            }
+            if ("proxy-groups".equals(key)) {
+                if (seenGroups) throw new ImportException(Problem.MALFORMED);
+                seenGroups = true; checkAuxiliaryFlow(lines, i, true); groups = sectionHasValue(lines, i);
+            }
             if ("proxies".equals(key)) {
                 if (start >= 0) throw new ImportException(Problem.MALFORMED);
                 start = i;
@@ -276,6 +283,22 @@ public final class DocumentImport {
     private static boolean missing(String value) {
         // ClashYaml.scalar removes quotes, so literal names such as "null" and "~" are data.
         return value == null || value.trim().length() == 0;
+    }
+
+    /** Only obvious top-level shapes/balance; advanced block YAML is still deferred to the core. */
+    private static void checkAuxiliaryFlow(String[] lines, int index, boolean list) throws ImportException {
+        String tail = ClashYaml.stripComment(lines[index].substring(lines[index].indexOf(':') + 1)).trim();
+        if (tail.length() == 0 || "null".equals(tail) || "~".equals(tail)
+                || tail.startsWith("*") || tail.startsWith("&") || tail.startsWith("!")) return;
+        if (!tail.startsWith(list ? "[" : "{")) throw new ImportException(Problem.MALFORMED);
+        StringBuilder value = new StringBuilder(tail);
+        for (int i = index + 1; i < lines.length && ClashYaml.topKey(lines[i]) == null; i++) {
+            String line = ClashYaml.stripComment(lines[i]).trim();
+            if ("...".equals(line) || "---".equals(line)) break;
+            value.append('\n').append(line);
+        }
+        String flow = value.toString().trim();
+        if (!balancedFlow(flow) || !flow.endsWith(list ? "]" : "}")) throw new ImportException(Problem.MALFORMED);
     }
 
     private static boolean sectionHasValue(String[] lines, int index) {

@@ -116,9 +116,21 @@ public final class Ui {
         return t;
     }
 
+    public static GradientDrawable surface(Context c, float radiusDp) {
+        if (!WallpaperStore.aero(c)) return stroke(c, CARD, alpha(LINE, .45f), radiusDp, .5f);
+        GradientDrawable d = gradient(c, alpha(CARD_2, DARK ? .78f : .84f), alpha(CARD, DARK ? .82f : .88f), radiusDp);
+        d.setStroke(Math.max(1, dp(c, .5f)), alpha(DARK ? Color.WHITE : LINE, DARK ? .12f : .25f));
+        return d;
+    }
+
+    private static int surfaceFill(Context c, int color) {
+        return WallpaperStore.aero(c) && (color == CARD || color == CARD_2)
+                ? alpha(color, DARK ? .82f : .88f) : color;
+    }
+
     public static GradientDrawable rounded(Context c, int color, float radiusDp) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
+        d.setColor(surfaceFill(c, color));
         d.setCornerRadius(dp(c, radiusDp));
         return d;
     }
@@ -126,7 +138,7 @@ public final class Ui {
     public static GradientDrawable stroke(Context c, int fill, int strokeColor,
                                           float radiusDp, float strokeDp) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(fill);
+        d.setColor(surfaceFill(c, fill));
         d.setCornerRadius(dp(c, radiusDp));
         d.setStroke(Math.max(1, dp(c, strokeDp)), strokeColor);
         return d;
@@ -141,7 +153,7 @@ public final class Ui {
 
     public static LinearLayout card(Context c) {
         LinearLayout l = column(c);
-        l.setBackground(stroke(c, CARD, LINE, 18f, 1f));
+        l.setBackground(surface(c, 18f));
         int p = dp(c, 15);
         l.setPadding(p, p, p, p);
         return l;
@@ -149,7 +161,7 @@ public final class Ui {
 
     public static LinearLayout cardFlat(Context c) {
         LinearLayout l = column(c);
-        l.setBackground(rounded(c, CARD, 18f));
+        l.setBackground(surface(c, 18f));
         int p = dp(c, 15);
         l.setPadding(p, p, p, p);
         return l;

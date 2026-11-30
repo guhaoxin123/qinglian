@@ -185,6 +185,12 @@ public final class AuditDocumentImport {
         rejectsText("truncated flow", "proxies: [{name: broken, type: ss}", Problem.MALFORMED);
         rejectsText("truncated block flow", "proxies:\n  - {name: broken, type: ss", Problem.MALFORMED);
         rejectsText("duplicate proxies", CLASH + "proxies: []\n", Problem.MALFORMED);
+        for (String bad : new String[]{"proxy-groups: [", "proxy-providers: {", "proxy-groups: nonsense",
+                "proxy-providers: []", "proxy-groups: []\nproxy-groups: []", "proxy-providers: {}\nproxy-providers: {}"}) {
+            rejectsText("auxiliary section damage", CLASH + "\n" + bad, Problem.MALFORMED);
+        }
+        check("multiline provider flow retained", DocumentImport.inspect(CLASH + "\nproxy-providers: {\n"
+                + "  sample: {type: http, url: 'https://example.invalid/feed'}\n}\n").nodeCount == -1);
         byte[] badWrapped = prefix(bytes(CLASH, "UTF-8"), new byte[] {(byte) 0xc3});
         rejectsText("base64 malformed text", B64.encode(badWrapped), Problem.ENCODING);
         rejectsText("base64 invalid padding", B64.encodeUtf8(CLASH) + "=", Problem.MALFORMED);

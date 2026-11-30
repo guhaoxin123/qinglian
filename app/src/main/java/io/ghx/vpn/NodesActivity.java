@@ -60,7 +60,7 @@ public class NodesActivity extends BaseActivity {
     private String region = ALL;
 
     private LinearLayout tabs;
-    private LinearLayout grid;
+    private io.ghx.vpn.ui.AdaptiveGrid grid;
     private TextView countView;
     private LinearLayout listWrap;
 
@@ -75,21 +75,11 @@ public class NodesActivity extends BaseActivity {
     private View build() {
         LinearLayout root = Ui.column(this);
         root.setBackgroundColor(Ui.BG);
-        int p = Ui.dp(this, 16);
-        root.setPadding(p, Ui.dp(this, 24), p, 0);
+        int p = Ui.dp(this, 12);
+        root.setPadding(p, Ui.dp(this, 20), p, 0);
 
         LinearLayout head = Ui.row(this);
-        TextView back = Ui.text(this, "‹", 22f, Ui.ACCENT_TEXT);
-        back.setContentDescription(L10n.t(this, "返回", "Back"));
-        back.setPadding(0, 0, Ui.dp(this, 10), 0);
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                finish();
-            }
-        });
-        head.addView(back);
-        TextView t = Ui.text(this, L10n.t(this, "节点", "Nodes"), 19f, Ui.TEXT);
+        TextView t = Ui.text(this, L10n.t(this, "代理", "Proxy"), 23f, Ui.TEXT);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         head.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -100,12 +90,14 @@ public class NodesActivity extends BaseActivity {
                 testAll();
             }
         });
-        head.addView(testButton);
+        testButton.setMinHeight(Ui.dp(this, 48));
+        testButton.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(head);
 
         countView = Ui.text(this, L10n.t(this, "加载中…", "Loading…"), 11f, Ui.TEXT_DIM);
         countView.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 12));
         root.addView(countView);
+        root.addView(testButton);
 
         // 地区分页
         HorizontalScrollView hs = new HorizontalScrollView(this);
@@ -141,7 +133,7 @@ public class NodesActivity extends BaseActivity {
         root.addView(sv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        grid = Ui.column(this);
+        grid = new io.ghx.vpn.ui.AdaptiveGrid(this, 160, 4);
         listWrap.addView(grid);
 
         search.addTextChangedListener(new android.text.TextWatcher() {
@@ -297,26 +289,8 @@ public class NodesActivity extends BaseActivity {
             grid.addView(e);
             return;
         }
-        LinearLayout row = null;
         for (int i = 0; i < shown.size(); i++) {
-            if (i % 2 == 0) {
-                row = Ui.row(this);
-                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rlp.bottomMargin = Ui.dp(this, 8);
-                grid.addView(row, rlp);
-            }
-            final Node n = shown.get(i);
-            View cell = cell(n, n.name.equals(sel));
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i % 2 == 0) clp.rightMargin = Ui.dp(this, 8);
-            row.addView(cell, clp);
-        }
-        if (shown.size() % 2 == 1) {
-            View pad = new View(this);
-            row.addView(pad, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            Node n = shown.get(i); grid.addView(cell(n, n.name.equals(sel)));
         }
     }
 

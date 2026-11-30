@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.ghx.vpn.uitest" android:versionCode="1" android:versionName="1">
+<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
+<uses-permission android:name="android.permission.WAKE_LOCK" />
+<application android:allowBackup="false" android:label="轻连离线布局测试" android:theme="@android:style/Theme.Material.NoActionBar">
+<provider android:name="io.ghx.vpn.uitest.ImageFixtureProvider" android:authorities="io.ghx.vpn.uitest.images" android:exported="false" />
+</application>
+<instrumentation android:name="io.ghx.vpn.uitest.RenderAudit" android:targetPackage="io.ghx.vpn.uitest" />
+</manifest>
