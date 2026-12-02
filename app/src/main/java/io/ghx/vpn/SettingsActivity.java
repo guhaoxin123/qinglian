@@ -114,12 +114,15 @@ public class SettingsActivity extends BaseActivity {
             root.addView(item(t("排除的应用", "Excluded apps"), t("选中的应用不走 VPN，直接联网", "Selected apps connect directly, without the VPN"), bypassValue, new View.OnClickListener() {
                 @Override public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, BypassActivity.class)); }
             }));
+            root.addView(item(t("IKEv2 / IPsec", "IKEv2 / IPsec"), t("独立系统隧道 · PSK / 用户名密码 · Android 11+", "Separate system tunnel · PSK / username-password · Android 11+"), value("›"), new View.OnClickListener() {
+                @Override public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, Ikev2Activity.class)); }
+            }));
             root.addView(category("subscriptions", t("订阅更新", "Subscription updates"), t("默认更新间隔与导入说明", "Default update interval and import help")));
             root.addView(category("about", t("关于", "About"), t("版本、更新、反馈、日志、签名与捐赠", "Versions, updates, feedback, logs, signature and donations")));
         } else if (page.equals("appearance")) {
         root.addView(section(t("外观", "Appearance")));
         root.addView(item(t("Aero 与自定义壁纸", "Aero & wallpaper"),
-                t("毛玻璃、背景图片与模糊强度", "Glass surfaces, background image and blur"), value("›"),
+                t("透明卡片、背景图片与壁纸透明度", "Translucent cards, wallpaper and image transparency"), value("›"),
                 new View.OnClickListener() { @Override public void onClick(View v) {
                     startActivity(new Intent(SettingsActivity.this, WallpaperActivity.class));
                 } }));
@@ -176,14 +179,13 @@ public class SettingsActivity extends BaseActivity {
         root.addView(section(t("订阅", "Subscriptions")));
         final TextView autoValue = value(autoLabel());
         root.addView(item(t("新订阅默认更新间隔", "Default interval for new subscriptions"),
-                t("最短 15 分钟；关闭暂停全部自动更新，已有间隔在配置页修改",
-                        "15 min minimum; Off pauses all automatic updates, edit existing intervals in Profiles"),
+                t("自定义分钟；0 暂停全部自动更新，已有间隔在配置页修改",
+                        "Custom minutes; 0 pauses all automatic updates, edit existing intervals in Profiles"),
                 autoValue, new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        int next = Interval.next(prefs.autoUpdateMinutes());
-                        prefs.autoUpdateMinutes(next);
-                        autoValue.setText(autoLabel());
-                        io.ghx.vpn.core.AutoUpdate.schedule(SettingsActivity.this);
+                        io.ghx.vpn.ui.IntervalDialog.show(SettingsActivity.this,prefs.autoUpdateMinutes(),new io.ghx.vpn.ui.IntervalDialog.Saved(){
+                            @Override public void save(int minutes){prefs.autoUpdateMinutes(minutes);autoValue.setText(autoLabel());io.ghx.vpn.core.AutoUpdate.schedule(SettingsActivity.this);}
+                        });
                     }
                 }));
 
@@ -383,8 +385,8 @@ public class SettingsActivity extends BaseActivity {
         texts.addView(sub);
         row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         // Long translations and large font sizes remain scrollable instead of squeezing the title.
-        if (getResources().getConfiguration().screenWidthDp < 520
-                || getResources().getConfiguration().fontScale > 1.2f) {
+        if (!(right instanceof TextView && "›".contentEquals(((TextView)right).getText())) && (getResources().getConfiguration().screenWidthDp < 520
+                || getResources().getConfiguration().fontScale > 1.2f)) {
             row.removeView(texts);
             texts.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

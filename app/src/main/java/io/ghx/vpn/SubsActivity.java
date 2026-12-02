@@ -253,7 +253,7 @@ public class SubsActivity extends BaseActivity {
 
     private View card(final Profile profile, boolean active) {
         LinearLayout card = Ui.card(this);
-        if (active) card.setBackground(Ui.stroke(this, Ui.CARD, Ui.ACCENT, 16f, 1.5f));
+        if (active) card.setBackground(Ui.selectedSurface(this,18f));
         card.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { use(profile); }
         });
@@ -316,9 +316,9 @@ public class SubsActivity extends BaseActivity {
                     "Auto " + Interval.shortEn(profile.autoUpdateMinutes)), Ui.TEXT_MID);
             auto.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    int next = Interval.next(profile.autoUpdateMinutes);
-                    try { subs.setAutoUpdateMinutes(profile.id, next); refresh(); }
-                    catch (RuntimeException error) { showError(L10n.t(SubsActivity.this, "保存失败", "Save failed"), error); }
+                    io.ghx.vpn.ui.IntervalDialog.show(SubsActivity.this,profile.autoUpdateMinutes,new io.ghx.vpn.ui.IntervalDialog.Saved(){
+                        @Override public void save(int minutes){subs.setAutoUpdateMinutes(profile.id,minutes);refresh();}
+                    });
                 }
             });
             actions.addView(auto);
@@ -344,6 +344,10 @@ public class SubsActivity extends BaseActivity {
             });
             actions.addView(convert);
         }
+        TextView edit = action(L10n.t(this,"编辑","Edit"),Ui.TEXT_MID);
+        edit.setOnClickListener(new View.OnClickListener(){@Override public void onClick(View v){
+            io.ghx.vpn.ui.ProfileEditor.show(SubsActivity.this,subs,profile,new io.ghx.vpn.ui.ProfileEditor.Saved(){@Override public void saved(Profile p){refresh();}});
+        }});actions.addView(edit);
         TextView delete = action(L10n.t(this, "删除", "Delete"), Ui.ERR);
         delete.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -467,40 +471,9 @@ public class SubsActivity extends BaseActivity {
 
     /** Preserve the original Add subscription shortcut and behavior. */
     private void addDialog() {
-        LinearLayout box = dialogBox();
-        final EditText name = nameInput(null);
-        box.addView(name);
-        final EditText url = new EditText(this);
-        url.setHint(L10n.t(this, "订阅链接 http(s)://…", "Subscription URL http(s)://…"));
-        url.setTextColor(Ui.TEXT);
-        url.setHintTextColor(Ui.TEXT_DIM);
-        url.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
-        Ui.tintControl(url);
-        box.addView(url);
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(L10n.t(this, "添加订阅", "Add subscription"))
-                .setView(box)
-                .setNegativeButton(L10n.t(this, "取消", "Cancel"), null)
-                .setPositiveButton(L10n.t(this, "添加", "Add"), new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int which) {
-                        try {
-                            String value = url.getText().toString().trim();
-                            if (value.length() == 0) return;
-                            String scheme = Uri.parse(value).getScheme();
-                            if (!("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)))
-                                throw new IllegalArgumentException(L10n.t(SubsActivity.this,
-                                        "订阅地址需以 http:// 或 https:// 开头", "Subscription URLs must start with http:// or https://"));
-                            String label = name.getText().toString().trim();
-                            if (label.length() == 0) label = L10n.t(SubsActivity.this,
-                                    "订阅 " + (subs.list().size() + 1), "Subscription " + (subs.list().size() + 1));
-                            Profile profile = subs.add(label, value, new Prefs(SubsActivity.this).autoUpdateMinutes());
-                            subs.select(profile.id);
-                            refresh();
-                            doRefresh(profile);
-                        } catch (RuntimeException error) { showError(L10n.t(SubsActivity.this, "添加失败", "Add failed"), error); }
-                    }
-                }).show();
-        Ui.tintDialog(dialog);
+        io.ghx.vpn.ui.ProfileEditor.show(this,subs,null,new io.ghx.vpn.ui.ProfileEditor.Saved(){
+            @Override public void saved(Profile p){subs.select(p.id);refresh();doRefresh(p);}
+        });
     }
 
     private boolean importBusy() {
@@ -718,9 +691,9 @@ public class SubsActivity extends BaseActivity {
         int minutes = new Prefs(this).autoUpdateMinutes();
         TextView note = Ui.text(this, L10n.t(this, "支持 Clash / Surfboard / v2ray / ql 混合。", "Clash / Surfboard / v2ray / ql mixed supported.") + "\n"
                 + (minutes > 0
-                        ? L10n.t(this, "保存为订阅，每 " + Interval.labelZh(minutes) + "自动更新一次（最短 15 分钟，可在设置里改或关闭）；保存后不会选用配置或启动 VPN。",
+                        ? L10n.t(this, "保存为订阅，每 " + Interval.labelZh(minutes) + "检查更新（最短 1 分钟，系统可能延迟；可在设置里改或关闭）；保存后不会选用配置或启动 VPN。",
                                 "Saved as a subscription that refreshes every " + Interval.labelEn(minutes)
-                                        + " (15 min minimum; change or disable in Settings); no profile switch or VPN start.")
+                                        + " (1 min minimum; Android may delay checks; change or disable in Settings); no profile switch or VPN start.")
                         : L10n.t(this, "保存为订阅，但自动更新当前已关闭（可在设置里开启）；不会选用配置或启动 VPN。",
                                 "Saved as a subscription, but auto-update is off in Settings; no profile switch or VPN start.")),
                 12f, Ui.TEXT_DIM);

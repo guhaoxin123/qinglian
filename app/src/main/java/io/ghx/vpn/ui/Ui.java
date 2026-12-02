@@ -52,26 +52,26 @@ public final class Ui {
         // Gradient moves away from the foreground so both ends retain AA contrast.
         ACCENT_2 = ColorMath.blend(ACCENT, ON_ACCENT == Color.BLACK ? Color.WHITE : Color.BLACK, .08f);
         if (dark) {
-            BG = ColorMath.blend(0xff101013, ACCENT, .035f);
-            BG_2 = ColorMath.blend(0xff19181c, ACCENT, .045f);
-            CARD = ColorMath.blend(0xff222126, ACCENT, .05f);
-            CARD_2 = ColorMath.blend(0xff302e34, ACCENT, .06f);
-            LINE = ColorMath.blend(0xff514c56, ACCENT, .10f);
-            TEXT = 0xfff7f2f7;
-            TEXT_MID = 0xffd0c8d1;
-            TEXT_DIM = ColorMath.readable(0xffaba2af, CARD_2, 4.5);
+            BG = ColorMath.blend(0xff080f19, ACCENT, .018f);
+            BG_2 = ColorMath.blend(0xff101d2b, ACCENT, .025f);
+            CARD = ColorMath.blend(0xff132333, ACCENT, .025f);
+            CARD_2 = ColorMath.blend(0xff24364a, ACCENT, .025f);
+            LINE = ColorMath.blend(0xff526880, ACCENT, .06f);
+            TEXT = 0xfff2f8ff;
+            TEXT_MID = 0xffceddeb;
+            TEXT_DIM = ColorMath.readable(0xffb1c6d9, CARD_2, 4.5);
             OK = 0xff6ed7a0;
             WARN = 0xfff3c47a;
             ERR = 0xffff969e;
         } else {
-            BG = ColorMath.blend(0xfffffbff, ACCENT, .025f);
-            BG_2 = ColorMath.blend(0xfff4eff5, ACCENT, .025f);
-            CARD = ColorMath.blend(0xfffcf8fc, ACCENT, .025f);
-            CARD_2 = ColorMath.blend(0xffeee8ee, ACCENT, .035f);
-            LINE = ColorMath.blend(0xffbdb5c0, ACCENT, .08f);
-            TEXT = 0xff242027;
-            TEXT_MID = 0xff514b56;
-            TEXT_DIM = ColorMath.readable(0xff6c6471, CARD_2, 4.5);
+            BG = ColorMath.blend(0xffedf4fa, ACCENT, .018f);
+            BG_2 = ColorMath.blend(0xffe2edf5, ACCENT, .018f);
+            CARD = ColorMath.blend(0xfffafcff, ACCENT, .008f);
+            CARD_2 = ColorMath.blend(0xffe8f0f7, ACCENT, .015f);
+            LINE = ColorMath.blend(0xffa1b4c6, ACCENT, .04f);
+            TEXT = 0xff122438;
+            TEXT_MID = 0xff344e67;
+            TEXT_DIM = ColorMath.readable(0xff4a6278, CARD_2, 4.5);
             OK = 0xff17663c;
             WARN = 0xff815000;
             ERR = 0xffb32632;
@@ -116,11 +116,13 @@ public final class Ui {
         return t;
     }
 
-    public static GradientDrawable surface(Context c, float radiusDp) {
-        if (!WallpaperStore.aero(c)) return stroke(c, CARD, alpha(LINE, .45f), radiusDp, .5f);
-        GradientDrawable d = gradient(c, alpha(CARD_2, DARK ? .78f : .84f), alpha(CARD, DARK ? .82f : .88f), radiusDp);
-        d.setStroke(Math.max(1, dp(c, .5f)), alpha(DARK ? Color.WHITE : LINE, DARK ? .12f : .25f));
-        return d;
+    public static Drawable surface(Context c, float radiusDp) {
+        if (!WallpaperStore.aero(c)) return stroke(c, CARD, alpha(LINE, .30f), radiusDp, .5f);
+        return new GlassDrawable(c, radiusDp);
+    }
+
+    public static Drawable selectedSurface(Context c,float radiusDp) {
+        return WallpaperStore.aero(c)?new GlassDrawable(c,radiusDp,true):stroke(c,CARD,ACCENT,radiusDp,1.5f);
     }
 
     private static int surfaceFill(Context c, int color) {

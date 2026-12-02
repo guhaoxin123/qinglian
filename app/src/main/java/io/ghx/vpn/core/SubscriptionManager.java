@@ -40,12 +40,14 @@ public final class SubscriptionManager {
         if (!p.hasUrl()) throw new IOException("没有订阅地址");
         synchronized (ProfileStore.LOCK) {
             Profile current = store.byId(store.load(), p.id);
-            if (current == null || !sameUrl(current.url, p.url)) throw new IOException("配置已删除或地址已更改");
+            if (current == null || !sameUrl(current.url, p.url) || !sameUrl(current.ageSecret, p.ageSecret)) throw new IOException("配置已删除或地址已更改");
             p.refreshTicket = ++refreshSequence;
             REFRESHES.put(p.id, p.refreshTicket);
         }
         Downloader.Result r = Downloader.fetch(p.url);
-        String raw = r.body == null ? "" : r.body;
+        String identity=SecretStore.open("age:"+p.id,p.ageSecret);
+        if(!identity.isEmpty() && android.os.Build.VERSION.SDK_INT<26)throw new IOException("Age 解密需要 Android 8.0 或更新版本 / Age requires Android 8+");
+        String raw = AgeDecrypt.decode(r.bytes,identity);
         if (raw.trim().length() == 0) throw new IOException("订阅内容为空");
 
         final String text;
@@ -107,6 +109,33 @@ public final class SubscriptionManager {
         }
     }
 
+    /** Single atomic editor commit. Saving never fetches, selects a node or touches VPN. */
+    public Profile editProfile(String id,String name,String url,String identity,int minutes) {
+        String label=name==null?"":name.trim(), address=url==null?"":url.trim();
+        if(label.isEmpty() || label.length()>200)throw new IllegalArgumentException("名称需为 1–200 字符 / Name must be 1–200 characters");
+        if(!address.isEmpty()) {
+            try { java.net.URI u=new java.net.URI(address);
+                if(!("https".equalsIgnoreCase(u.getScheme()) || "http".equalsIgnoreCase(u.getScheme())) || u.getHost()==null || u.getUserInfo()!=null || address.length()>8192)throw new Exception();
+            }catch(Exception e){throw new IllegalArgumentException("请输入有效的 http(s) 订阅地址 / Invalid subscription URL");}
+        }
+        if(id==null && address.isEmpty())throw new IllegalArgumentException("新订阅需要地址 / A new subscription requires a URL");
+        if(minutes<0)throw new IllegalArgumentException("更新间隔不能为负数 / Negative update interval");
+        if(identity!=null && !identity.isEmpty()) {
+            if(address.isEmpty())throw new IllegalArgumentException("Age 私钥用于远程订阅 / Age needs a remote URL");
+            if(android.os.Build.VERSION.SDK_INT<26)throw new IllegalArgumentException("Age 解密需要 Android 8.0 或更新版本 / Age requires Android 8+");
+            AgeDecrypt.validateIdentity(identity);
+        }
+        synchronized(ProfileStore.LOCK) {
+            List<Profile> all=store.load();Profile current=id==null?new Profile("p"+UUID.randomUUID().toString(),label,address,Profile.TYPE_UNKNOWN):store.byId(all,id);
+            if(current==null)throw new IllegalStateException("配置已删除 / Profile was deleted");
+            String sealed=identity==null?current.ageSecret:SecretStore.seal("age:"+current.id,identity);
+            boolean changed=!sameUrl(current.url,address)||!sameUrl(current.ageSecret,sealed);
+            current.name=label;current.url=address;current.ageSecret=sealed;current.autoUpdateMinutes=minutes;
+            if(changed){current.lastError=null;REFRESHES.remove(current.id);}
+            if(id==null)all.add(current);store.save(all);AutoUpdate.schedule(ctx);return current;
+        }
+    }
+
     /** 手动粘贴内容导入；拒绝无法识别或没有可用节点的内容。 */
     public Profile addRaw(String name, String content, int autoUpdateMinutes) {
         String text = SubParser.unwrapBase64(content);
@@ -158,7 +187,7 @@ public final class SubscriptionManager {
             Long latest = REFRESHES.get(p.id);
             if (p.refreshTicket != 0 && (latest == null || latest.longValue() != p.refreshTicket)) return;
             if (p.refreshTicket == 0 && latest != null) return;
-            if (!sameUrl(current.url, p.url)) return;
+            if (!sameUrl(current.url, p.url) || !sameUrl(current.ageSecret, p.ageSecret)) return;
             if (p.refreshTicket != 0) REFRESHES.remove(p.id);
             else if (p.updatedAt < current.updatedAt) return;
             if (p.lastError == null) {

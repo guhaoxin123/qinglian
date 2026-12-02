@@ -14,10 +14,12 @@ public final class Profile {
     public String id;
     public String name;
     public String url;          // 订阅地址，手动导入时为空
+    /** Keystore-encrypted identity, never plaintext and never included in config export. */
+    public String ageSecret = "";
     public String content;      // 配置原文
     public int type;
     public long updatedAt;      // 上次成功更新时间
-    public int autoUpdateMinutes; // 0 = 不自动更新，最小 15 分钟
+    public int autoUpdateMinutes; // 0 = 不自动更新，最小 1 分钟
     public boolean enabled = true;
     public String lastError;
     /** In-process refresh ticket only; never persisted as subscription data. */

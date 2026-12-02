@@ -1,7 +1,5 @@
 import io.ghx.vpn.ui.LayoutPolicy;
 import io.ghx.vpn.ui.WallpaperPolicy;
-import java.util.Arrays;
-import java.util.Random;
 
 /** Synthetic policy/math tests; no app, image provider, network, core or VPN. */
 public final class AuditAeroLayout {
@@ -24,36 +22,21 @@ public final class AuditAeroLayout {
         check(LayoutPolicy.columns(272,1,160,4)==1,"phone single proxy column");
         check(LayoutPolicy.columns(900,1,300,2)==2,"tablet dashboard two columns");
         check(LayoutPolicy.columns(1120,1,160,4)==4,"tablet proxy grid");
-        for (int n=-100;n<100;n++) check(WallpaperPolicy.blur(n)>=0 && WallpaperPolicy.blur(n)<=30,"blur clamp");
-        rejected(0,10); rejected(-1,1); rejected(40001,1); rejected(20000,20000);
-        for (int w : new int[]{1,32,480,1600,4000,12000,40000}) for (int h : new int[]{1,200,1200,3000}) {
-            for (int edge : new int[]{480,1600}) {
-                int sample=WallpaperPolicy.sample(w,h,edge);
-                check((sample & (sample-1))==0,"power of two sampling");
-                check(Math.max(w,h)/(double)sample<=edge,"bounded decode edge");
-            }
+        for (int n=-100;n<=200;n++) {
+            int t=WallpaperPolicy.transparency(n),a=WallpaperPolicy.imageAlpha(n);
+            check(t>=0&&t<=100,"transparency clamp");check(a>=0&&a<=255,"alpha clamp");
+            check(a==Math.round((100-t)*255f/100f),"percent to image alpha");
+            if(n>-100)check(a<=WallpaperPolicy.imageAlpha(n-1),"monotonic image fade");
         }
-        Random random = new Random(23);
-        for (int width : new int[]{1,2,7,23}) for(int height : new int[]{1,3,13}) for(int radius : new int[]{0,1,4,30}) {
-            int[] data=new int[width*height];for(int i=0;i<data.length;i++)data[i]=0xff000000|random.nextInt(1<<24);
-            int[] original=data.clone();WallpaperPolicy.soften(data,width,height,radius);
-            if(radius==0)check(Arrays.equals(data,original),"zero blur unchanged");
-            else {
-                int[] reference=original.clone();
-                for(int pass=0;pass<3;pass++){reference=slow(reference,width,height,radius,true);reference=slow(reference,width,height,radius,false);}
-                check(Arrays.equals(data,reference),"separable blur matches reference");
-            }
-            Arrays.fill(data,0xffabc123);WallpaperPolicy.soften(data,width,height,radius);
-            for(int pixel:data)check(pixel==0xffabc123,"solid color invariant");
+        check(WallpaperPolicy.imageAlpha(Integer.MIN_VALUE)==255,"minimum clamps before arithmetic");
+        check(WallpaperPolicy.imageAlpha(Integer.MAX_VALUE)==0,"maximum clamps before arithmetic");
+        check(WallpaperPolicy.imageAlpha(0)==255&&WallpaperPolicy.imageAlpha(100)==0,"exact endpoints");
+        rejected(0,10);rejected(-1,1);rejected(40001,1);rejected(20000,20000);
+        for(int w:new int[]{1,32,480,1600,4000,12000,40000})for(int h:new int[]{1,200,1200,3000})for(int edge:new int[]{480,1600}) {
+            int sample=WallpaperPolicy.sample(w,h,edge);
+            check((sample & (sample-1))==0,"power of two sampling");
+            check(Math.max(w,h)/(double)sample<=edge,"bounded decode edge");
         }
-        System.out.println("AuditAeroLayout: "+checks+" checks passed; synthetic layout and bitmap math only");
-    }
-    static int[] slow(int[] in,int w,int h,int radius,boolean horizontal){
-        int[] out=new int[in.length];for(int y=0;y<h;y++)for(int x=0;x<w;x++){
-            int r=0,g=0,b=0;for(int k=-radius;k<=radius;k++){
-                int px=horizontal?Math.max(0,Math.min(w-1,x+k)):x,py=horizontal?y:Math.max(0,Math.min(h-1,y+k));
-                int c=in[py*w+px];r+=(c>>16)&255;g+=(c>>8)&255;b+=c&255;
-            }int n=radius*2+1;out[y*w+x]=0xff000000|(r/n<<16)|(g/n<<8)|b/n;
-        }return out;
+        System.out.println("AuditAeroLayout: "+checks+" checks passed; synthetic layout and transparency only");
     }
 }

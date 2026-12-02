@@ -24,23 +24,34 @@ import io.ghx.vpn.SubsActivity;
 import io.ghx.vpn.SettingsActivity;
 import java.lang.ref.WeakReference;
 
-/** Fixed narrow left rail, centered bounded content, bitmap-only blur (API 24+). */
+/** Fixed narrow left rail, centered bounded content, sharp wallpaper with image-only transparency. */
 public final class ScreenShell extends ViewGroup {
     private final ImageView wallpaper;
-    private final View shade, content;
+    private final View content;
     private final LinearLayout rail;
     private final Activity activity;
     private final boolean primary;
     private int railPixels, contentPixels, contentLeft;
-    private boolean attached;
+    private boolean attached, entering;
+    public void setBackdrops(WallpaperStore.Backdrops layers) {
+        wallpaper.setImageBitmap(layers.sharp);
+        // Only the image fades. Content, text, buttons, cards and the window stay unchanged.
+        previewTransparency(WallpaperStore.transparency(getContext()));
+    }
+    public void previewTransparency(int value) {
+        wallpaper.setImageAlpha(WallpaperPolicy.imageAlpha(value));
+        invalidate();
+    }
     public ScreenShell(final Activity a, View body) {
         super(a); activity = a; content = body;
         primary = a instanceof MainActivity || a instanceof NodesActivity || a instanceof SubsActivity;
         setBackgroundColor(Ui.BG);
         wallpaper = new ImageView(a); wallpaper.setScaleType(ImageView.ScaleType.CENTER_CROP);
         wallpaper.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); addView(wallpaper);
-        shade = new View(a); shade.setBackgroundColor(Ui.alpha(Ui.BG, Ui.DARK ? .48f : .42f)); addView(shade);
-        transparent(body); addView(body);
+        transparent(body);
+        // Stable translucent reading surface protects labels outside cards on arbitrary images.
+        // This is a background tint, never View alpha; text and controls remain fully opaque.
+        body.setBackgroundColor(Ui.alpha(Ui.BG, Ui.DARK ? .78f : .84f)); addView(body);
         rail = Ui.column(a); rail.setPadding(Ui.dp(a, 6), Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 8));
         rail.setBackground(Ui.surface(a, 0));
         ScrollView scroll = new ScrollView(a); scroll.setVerticalScrollBarEnabled(false);
@@ -49,8 +60,8 @@ public final class ScreenShell extends ViewGroup {
         for (int i = 0; i < 4; i++) {
             final int target = i; boolean selected = i == page;
             LinearLayout item = Ui.column(a); item.setGravity(Gravity.CENTER); item.setMinimumHeight(Ui.dp(a, 82));
-            FrameLayout pill = new FrameLayout(a); if (selected) pill.setBackground(Ui.rounded(a, ColorMath.blend(Ui.CARD_2, Ui.ACCENT, .16f), 20));
-            NavIcon icon = new NavIcon(a, i, selected ? Ui.ACCENT_TEXT : Ui.TEXT_MID);
+            FrameLayout pill = new FrameLayout(a); if (selected) pill.setBackground(Ui.gradient(a, Ui.ACCENT, Ui.ACCENT_2, 15));
+            NavIcon icon = new NavIcon(a, i, selected ? Ui.ON_ACCENT : Ui.TEXT_MID);
             pill.addView(icon, new FrameLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24), Gravity.CENTER));
             item.addView(pill, new LinearLayout.LayoutParams(Ui.dp(a, 50), Ui.dp(a, 36)));
             String label = i == 0 ? L10n.t(a, "仪表盘", "Home") : i == 1 ? L10n.t(a, "代理", "Proxy") : i == 2 ? L10n.t(a, "配置", "Profiles") : L10n.t(a, "设置", "Settings");
@@ -78,18 +89,19 @@ public final class ScreenShell extends ViewGroup {
             for (int i = 0; i < group.getChildCount(); i++) transparent(group.getChildAt(i)); }
     }
     @Override protected void onAttachedToWindow() {
-        super.onAttachedToWindow(); attached = true;
+        super.onAttachedToWindow(); attached = true; entering = true;
         final Context app = getContext().getApplicationContext(); final boolean dark = Ui.DARK; final int accent = Ui.ACCENT;
         final WeakReference<ScreenShell> ref = new WeakReference<ScreenShell>(this);
         WallpaperStore.WORKER.execute(new Runnable() { @Override public void run() {
-            try { final Bitmap bitmap = WallpaperStore.backdrop(app, dark, accent);
+            try { final WallpaperStore.Backdrops layers = WallpaperStore.layers(app, dark, accent);
                 new Handler(Looper.getMainLooper()).post(new Runnable() { @Override public void run() {
-                    ScreenShell shell = ref.get(); if (shell != null && shell.attached) shell.wallpaper.setImageBitmap(bitmap);
+                    ScreenShell shell = ref.get(); if (shell != null && shell.attached) shell.setBackdrops(layers);
                 } });
             } catch (RuntimeException | OutOfMemoryError ignored) { /* Solid themed fallback remains readable. */ }
         } });
     }
-    @Override protected void onDetachedFromWindow() { attached = false; wallpaper.setImageDrawable(null); super.onDetachedFromWindow(); }
+    @Override protected void onDetachedFromWindow() { attached = false; entering = false; Motion.stopTree(this); wallpaper.setImageDrawable(null); super.onDetachedFromWindow(); }
+    @Override protected void onWindowVisibilityChanged(int visibility) { super.onWindowVisibilityChanged(visibility); if(visibility != VISIBLE) Motion.stopTree(this); }
     @Override protected void onMeasure(int ws, int hs) {
         int w = MeasureSpec.getSize(ws), h = MeasureSpec.getSize(hs);
         railPixels = Ui.dp(getContext(), LayoutPolicy.railWidth(Math.round(w / Ui.density(getContext()))));
@@ -98,14 +110,15 @@ public final class ScreenShell extends ViewGroup {
         contentPixels = Math.min(available, Ui.dp(getContext(), LayoutPolicy.contentLimit(primary)));
         contentLeft = railPixels + (available - contentPixels) / 2;
         wallpaper.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
-        shade.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
         rail.measure(MeasureSpec.makeMeasureSpec(railPixels, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
         content.measure(MeasureSpec.makeMeasureSpec(contentPixels, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
         setMeasuredDimension(w, h);
     }
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        int w = r - l, h = b - t; wallpaper.layout(0, 0, w, h); shade.layout(0, 0, w, h);
+        int w = r - l, h = b - t; wallpaper.layout(0, 0, w, h);
         rail.layout(0, 0, railPixels, h); content.layout(contentLeft, 0, contentLeft + contentPixels, h);
+        Motion.bindTree(this);
+        if (entering) { entering=false; Motion.enter(content); }
     }
     @Override protected LayoutParams generateDefaultLayoutParams() { return new LayoutParams(-1, -1); }
     private static final class NavIcon extends View {

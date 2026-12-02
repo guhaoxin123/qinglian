@@ -48,10 +48,11 @@ public final class WallpaperStore {
     private static File image(Context c) { return new File(c.getFilesDir(), "appearance-wallpaper.png"); }
     public static boolean aero(Context c) { return prefs(c).getBoolean("aero", true); }
     public static void aero(Context c, boolean value) { prefs(c).edit().putBoolean("aero", value).apply(); }
-    public static int blur(Context c) { return WallpaperPolicy.blur(prefs(c).getInt("blur", 16)); }
-    public static void blur(Context c, int value) { prefs(c).edit().putInt("blur", WallpaperPolicy.blur(value)).apply(); }
+    // Old blur preferences are intentionally ignored; no automatic image or data migration.
+    public static int transparency(Context c) { return WallpaperPolicy.transparency(prefs(c).getInt("transparency", 35)); }
+    public static void transparency(Context c, int value) { prefs(c).edit().putInt("transparency", WallpaperPolicy.transparency(value)).apply(); }
     public static boolean custom(Context c) { return prefs(c).getBoolean("custom", false) && image(c).isFile(); }
-    public static String signature(Context c) { return aero(c) + ":" + blur(c) + ":" + custom(c) + ":" + prefs(c).getLong("revision", 0); }
+    public static String signature(Context c) { return aero(c) + ":" + transparency(c) + ":" + custom(c) + ":" + prefs(c).getLong("revision", 0); }
     public static void reset(Context c) {
         synchronized (LOCK) {
             // Only the app's normalized copy; never the user's original selected image.
@@ -146,21 +147,28 @@ public final class WallpaperStore {
             }
         } finally { timer.shutdownNow(); request.cancel(); if (decoded != null) decoded.recycle(); source.delete(); }
     }
+    public static final class Backdrops {
+        public final Bitmap sharp;
+        Backdrops(Bitmap sharp) { this.sharp=sharp; }
+    }
+    public static Backdrops layers(Context c, boolean dark, int accent) {
+        return new Backdrops(backdrop(c,dark,accent));
+    }
     public static Bitmap backdrop(Context c, boolean dark, int accent) {
         synchronized (LOCK) {
             if (prefs(c).getBoolean("custom", false)) {
                 try (FileInputStream recovered = new AtomicFile(image(c)).openRead()) { /* Recover an interrupted atomic save. */ }
                 catch (IOException ignored) { }
             }
-            String key = signature(c) + ":" + dark + ":" + accent;
+            // Transparency/card style do not alter pixels or require another decode.
+            String key = custom(c) + ":" + prefs(c).getLong("revision", 0) + ":" + dark + ":" + accent;
             if (key.equals(cachedKey) && cached != null) return cached;
-            int blur = aero(c) ? blur(c) : 0;
             Bitmap bitmap = null;
             if (custom(c)) {
                 try {
                     BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true;
                     BitmapFactory.decodeFile(image(c).getAbsolutePath(), o);
-                    o.inSampleSize = WallpaperPolicy.sample(o.outWidth, o.outHeight, blur > 0 ? 480 : WallpaperPolicy.MAX_EDGE);
+                    o.inSampleSize = WallpaperPolicy.sample(o.outWidth, o.outHeight, WallpaperPolicy.MAX_EDGE);
                     o.inJustDecodeBounds = false; o.inMutable = true; o.inPreferredConfig = Bitmap.Config.ARGB_8888;
                     bitmap = BitmapFactory.decodeFile(image(c).getAbsolutePath(), o);
                 } catch (RuntimeException ignored) { }
@@ -168,17 +176,19 @@ public final class WallpaperStore {
             if (bitmap == null) {
                 bitmap = Bitmap.createBitmap(480, 720, Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(bitmap); Paint paint = new Paint(3);
-                int base = dark ? 0xff17151f : 0xfff5f1fc;
+                int base = dark ? 0xff07131f : 0xffdfedf7;
                 paint.setShader(new LinearGradient(0, 0, 480, 720,
-                        new int[]{ColorMath.blend(base, accent, .25f), base, ColorMath.blend(base, 0xffa59af5, .35f)}, null, Shader.TileMode.CLAMP));
+                        new int[]{ColorMath.blend(base, accent, dark ? .25f : .18f), base, ColorMath.blend(base, 0xff218b98, dark ? .35f : .18f)}, null, Shader.TileMode.CLAMP));
                 canvas.drawRect(0, 0, 480, 720, paint); paint.setShader(null);
-                paint.setColor(Ui.alpha(accent, .14f)); canvas.drawCircle(420, 90, 210, paint);
-                paint.setColor(Ui.alpha(0xffa3dcf0, .12f)); canvas.drawCircle(0, 640, 260, paint);
-            }
-            if (blur > 0) {
-                int w = bitmap.getWidth(), h = bitmap.getHeight(); int[] pixels = new int[w * h];
-                bitmap.getPixels(pixels, 0, w, 0, 0, w, h);
-                WallpaperPolicy.soften(pixels, w, h, blur); bitmap.setPixels(pixels, 0, w, 0, 0, w, h);
+                paint.setShader(new android.graphics.RadialGradient(430, 140, 310, new int[]{dark ? 0xff277eaa : 0xff83c6e2, 0x00277eaa}, null, Shader.TileMode.CLAMP));
+                canvas.drawRect(0, 0, 480, 720, paint);
+                paint.setShader(new android.graphics.RadialGradient(50, 620, 360, new int[]{dark ? 0xff145665 : 0xffb0e4de, 0x00145665}, null, Shader.TileMode.CLAMP));
+                canvas.drawRect(0, 0, 480, 720, paint); paint.setShader(null);
+                android.graphics.Path ribbon = new android.graphics.Path();
+                ribbon.moveTo(-100, 500); ribbon.cubicTo(140, 130, 310, 600, 570, 100);
+                paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(75);
+                paint.setColor(dark ? 0x103fd3e8 : 0x45ffffff); canvas.drawPath(ribbon, paint);
+                paint.setStrokeWidth(1.5f); paint.setColor(dark ? 0x245bd8f5 : 0x65ffffff); canvas.drawPath(ribbon, paint);
             }
             cachedKey = key; cached = bitmap; return bitmap;
         }

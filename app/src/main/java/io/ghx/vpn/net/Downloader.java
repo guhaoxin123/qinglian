@@ -16,11 +16,13 @@ public final class Downloader {
 
     public static final class Result {
         public final String body;
+        public final byte[] bytes;
         public final String finalUrl;
         public final int status;
 
-        Result(String body, String finalUrl, int status) {
-            this.body = body;
+        Result(byte[] bytes, String finalUrl, int status) {
+            this.bytes = bytes;
+            this.body = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
             this.finalUrl = finalUrl;
             this.status = status;
         }
@@ -33,42 +35,53 @@ public final class Downloader {
         try {
             return fetchFollowing(url);
         } catch (java.net.SocketTimeoutException e) {
-            throw new IOException("下载超时（20 秒内没有响应），检查这个地址能否直连", e);
+            throw new IOException("下载超时（20 秒内没有响应），检查这个地址能否直连");
         } catch (java.net.UnknownHostException e) {
-            throw new IOException("域名解析失败，检查网络或这个地址", e);
+            throw new IOException("域名解析失败，检查网络或这个地址");
         } catch (javax.net.ssl.SSLException e) {
-            throw new IOException("HTTPS 握手失败，可能被拦截或证书有问题", e);
+            throw new IOException("HTTPS 握手失败，可能被拦截或证书有问题");
         } catch (java.net.ConnectException e) {
-            throw new IOException("连接被拒绝，这个地址可能不可用", e);
+            throw new IOException("连接被拒绝，这个地址可能不可用");
+        } catch (DownloadException safe) {
+            throw safe;
+        } catch (IOException | RuntimeException unsafe) {
+            throw new IOException("订阅下载失败；请检查地址与网络 / Subscription download failed");
         }
+    }
+
+    private static final class DownloadException extends IOException {
+        DownloadException(String message) { super(message); }
     }
 
     private static Result fetchFollowing(String url) throws IOException {
         String cur = url;
         for (int hop = 0; hop < 6; hop++) {
             HttpURLConnection c = open(cur);
-            int code = c.getResponseCode();
-            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
-                String loc = c.getHeaderField("Location");
-                c.disconnect();
-                if (loc == null || loc.length() == 0) throw new IOException("跳转缺少 Location");
-                cur = resolve(cur, loc);
-                continue;
-            }
-            if (code < 200 || code >= 300) {
-                String msg = readErr(c);
-                c.disconnect();
-                throw new IOException("HTTP " + code + (msg.length() > 0 ? (": " + msg) : ""));
-            }
-            String body = readBody(c);
-            c.disconnect();
-            return new Result(body, cur, code);
+            try {
+                int code = c.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String loc = c.getHeaderField("Location");
+                    if (loc == null || loc.length() == 0) throw new DownloadException("跳转缺少 Location");
+                    String next = resolve(cur, loc);
+                    if ("https".equalsIgnoreCase(new URL(cur).getProtocol()) && !"https".equalsIgnoreCase(new URL(next).getProtocol()))
+                        throw new DownloadException("拒绝 HTTPS 降级跳转 / HTTPS downgrade refused");
+                    cur = next;
+                    continue;
+                }
+                // Never read or echo an untrusted error body: it can expose URL tokens/secrets.
+                if (code < 200 || code >= 300) throw new DownloadException("HTTP " + code);
+                return new Result(readBody(c), cur, code);
+            } finally { c.disconnect(); }
         }
         throw new IOException("重定向次数过多");
     }
 
     private static HttpURLConnection open(String url) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        URL parsed = new URL(url);
+        if (!("http".equalsIgnoreCase(parsed.getProtocol()) || "https".equalsIgnoreCase(parsed.getProtocol()))
+                || parsed.getHost().isEmpty() || parsed.getUserInfo() != null || url.length() > 8192)
+            throw new DownloadException("无效的订阅地址 / Invalid subscription URL");
+        HttpURLConnection c = (HttpURLConnection) parsed.openConnection();
         c.setConnectTimeout(TIMEOUT);
         c.setReadTimeout(TIMEOUT);
         c.setInstanceFollowRedirects(false);
@@ -78,40 +91,24 @@ public final class Downloader {
         return c;
     }
 
-    private static String readBody(HttpURLConnection c) throws IOException {
+    private static byte[] readBody(HttpURLConnection c) throws IOException {
         InputStream in = c.getInputStream();
-        String enc = c.getContentEncoding();
-        if (enc != null && enc.toLowerCase().contains("gzip")) in = new GZIPInputStream(in);
         try {
+            String enc = c.getContentEncoding();
+            if (enc != null && enc.toLowerCase(java.util.Locale.ROOT).contains("gzip")) in = new GZIPInputStream(in);
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             byte[] buf = new byte[16384];
             int n;
             int total = 0;
-            while ((n = in.read(buf)) > 0) {
+            while ((n = in.read(buf)) != -1) {
+                if (n == 0) continue;
                 total += n;
-                if (total > MAX_BYTES) throw new IOException("订阅过大（超过 8MB）");
+                if (total > MAX_BYTES) throw new DownloadException("订阅过大（超过 8MB）");
                 bos.write(buf, 0, n);
             }
-            return new String(bos.toByteArray(), "UTF-8");
+            return bos.toByteArray();
         } finally {
             in.close();
-        }
-    }
-
-    private static String readErr(HttpURLConnection c) {
-        try {
-            InputStream in = c.getErrorStream();
-            if (in == null) return "";
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buf = new byte[2048];
-            int n;
-            while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
-            in.close();
-            String s = new String(bos.toByteArray(), "UTF-8").trim();
-            if (s.length() > 120) s = s.substring(0, 120);
-            return s.replace('\n', ' ');
-        } catch (IOException e) {
-            return "";
         }
     }
 

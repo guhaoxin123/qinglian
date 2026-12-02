@@ -59,11 +59,14 @@ final class WallpaperAudit {
   WallpaperStore.importImage(c,uri("rotate.jpg"),new WallpaperStore.ImportRequest());Bitmap rotated=BitmapFactory.decodeFile(saved.getAbsolutePath());
   check(rotated.getWidth()==240&&rotated.getHeight()==320,"EXIF rotation normalized");rotated.recycle();
   try(InputStream in=new FileInputStream(saved)){check(new ExifInterface(in).getAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION)==null,"private metadata not copied");}
-  WallpaperStore.blur(c,30);Bitmap blurred=WallpaperStore.backdrop(c,true,0xff3d7eff);check(blurred!=null,"blur renders");
-  WallpaperStore.aero(c,false);Bitmap sharp=WallpaperStore.backdrop(c,true,0xff3d7eff);check(sharp!=blurred,"Aero change invalidates bitmap cache");
+  Bitmap sharp=WallpaperStore.backdrop(c,true,0xff3d7eff);check(sharp!=null,"sharp image renders");
+  WallpaperStore.transparency(c,35);String appearance=WallpaperStore.signature(c);WallpaperStore.transparency(c,100);check(!appearance.equals(WallpaperStore.signature(c)),"transparency refreshes appearance");
+   check(WallpaperStore.backdrop(c,true,0xff3d7eff)==sharp,"transparency does not decode or blur image again");
+   WallpaperStore.aero(c,false);check(WallpaperStore.backdrop(c,true,0xff3d7eff)==sharp,"card style does not duplicate image cache");
+   WallpaperStore.transparency(c,-5);check(WallpaperStore.transparency(c)==0,"negative transparency clamped");WallpaperStore.transparency(c,105);check(WallpaperStore.transparency(c)==100,"high transparency clamped");
   WallpaperStore.reset(c);check(!WallpaperStore.custom(c)&&!saved.exists(),"reset removes only app copy");check(Arrays.equals(sourceDigest,digest(original)),"source remains byte identical");
   String[] names=c.getCacheDir().list();if(names!=null)for(String name:names)check(!name.startsWith("wallpaper-import-"),"temporary files cleaned");
-  WallpaperStore.aero(c,true);WallpaperStore.blur(c,16);WallpaperStore.importImage(c,uri("valid.png"),new WallpaperStore.ImportRequest());
+  WallpaperStore.aero(c,true);WallpaperStore.transparency(c,35);WallpaperStore.importImage(c,uri("valid.png"),new WallpaperStore.ImportRequest());
   return checks;
  }
 }

@@ -70,7 +70,34 @@ public final class RenderAudit extends Instrumentation {
         Bundle result=new Bundle();
         try {
             output=new File(getTargetContext().getExternalFilesDir(null),"previews");output.mkdirs();
-            WallpaperStore.reset(getTargetContext()); WallpaperStore.aero(getTargetContext(),true); WallpaperStore.blur(getTargetContext(),16);
+            WallpaperStore.reset(getTargetContext()); WallpaperStore.aero(getTargetContext(),true); WallpaperStore.transparency(getTargetContext(),35);
+            if(suite.equals("crypto")) {
+                if(!getTargetContext().getPackageName().equals("io.ghx.vpn.uitest") || getTargetContext().checkSelfPermission(android.Manifest.permission.INTERNET)==android.content.pm.PackageManager.PERMISSION_GRANTED)throw new AssertionError("Isolation required");
+                int count=io.ghx.vpn.audit.AgeAudit.run();
+                int vectors=io.ghx.vpn.audit.CctvAgeAudit.run(new io.ghx.vpn.audit.CctvAgeAudit.Source(){public java.io.InputStream open(String name)throws java.io.IOException{return getTargetContext().getAssets().open("age-cctv/"+name);}});
+                progress("Independent age vectors: "+vectors);
+                String record="synthetic-audit-"+java.util.UUID.randomUUID(),value="synthetic private value";
+                String sealed=io.ghx.vpn.core.SecretStore.seal(record,value);
+                if(sealed.contains(value)||!value.equals(io.ghx.vpn.core.SecretStore.open(record,sealed)))throw new AssertionError("Keystore roundtrip");
+                boolean refused=false;try{io.ghx.vpn.core.SecretStore.open(record+"-other",sealed);}catch(IllegalStateException expected){refused=true;}
+                if(!refused)throw new AssertionError("Keystore record AAD");
+                result.putString("stream","PASS: "+count+" real age checks and Android Keystore roundtrip/AAD. Isolated APK only; no network, production data, native core or VPN.\n");finish(Activity.RESULT_OK,result);return;
+            }
+            if(suite.equals("effects")) {
+                final int[] count={0};
+                sync(new Runnable(){public void run(){try{
+                    Context c=getTargetContext();Application app=newApplication(Application.class,c);
+                    ActivityInfo info=new ActivityInfo();info.applicationInfo=c.getApplicationInfo();info.name=Activity.class.getName();info.packageName=c.getPackageName();
+                    Activity a=newActivity(Activity.class,c,null,app,new Intent().setComponent(new android.content.ComponentName(c,Activity.class)),info,"effects",null,null,null);a.setTheme(io.ghx.vpn.R.style.LitLink_Theme_Dark);
+                    count[0]=EffectsAudit.run(a);
+                }catch(Throwable t){failure=t;}}});
+                if(failure!=null)throw new Exception("Effects audit failed",failure);
+                result.putString("stream","PASS: "+count[0]+" detached Android glass pixel/motion state checks; no production lifecycle, network or VPN.\n");finish(Activity.RESULT_OK,result);return;
+            }
+            if(suite.equals("subscriptions")) {
+                int count=SubscriptionDialogAudit.run(this);
+                result.putString("stream","PASS: "+count+" isolated subscription and numeric dialog checks; synthetic data only, no network or VPN.\n");finish(Activity.RESULT_OK,result);return;
+            }
             if(suite.equals("dialogs")) {
                 progress("Isolated editor/dialog audit");
                 int count=OverrideAudit.dialogs(this);
@@ -90,7 +117,7 @@ public final class RenderAudit extends Instrumentation {
                 finish(Activity.RESULT_OK,result);return;
             }
             if(!suite.startsWith("wallpaper")) {
-            final int[][] sizes="scaled".equals(suite)?new int[0][]:"phone".equals(suite)?new int[][]{{320,760},{392,850}}:"tablet".equals(suite)?new int[][]{{600,960},{960,600},{1280,800}}:new int[][]{{320,760},{392,850},{600,960},{960,600},{1280,800}};
+            final int[][] sizes="scaled".equals(suite)?new int[0][]:"tablet600".equals(suite)?new int[][]{{600,960}}:"landscape".equals(suite)?new int[][]{{960,600}}:"wide".equals(suite)?new int[][]{{1280,800}}:"phone".equals(suite)?new int[][]{{320,760},{392,850}}:"tablet".equals(suite)?new int[][]{{600,960},{960,600},{1280,800}}:new int[][]{{320,760},{392,850},{600,960},{960,600},{1280,800}};
             for(final int[] size:sizes) for(final Class<?> cls:new Class<?>[]{MainActivity.class,NodesActivity.class,SubsActivity.class,SettingsActivity.class,WallpaperActivity.class,OverridesActivity.class}) {
                 progress(cls.getSimpleName()+" "+size[0]+"x"+size[1]);
                 sync(new Runnable(){@Override public void run(){try{render(cls,size[0],size[1],1f,true,"zh");}catch(Throwable t){failure=t;}}});
@@ -159,8 +186,7 @@ public final class RenderAudit extends Instrumentation {
         }
         android.util.Log.i("RenderStep","shell");
         ScreenShell shell=new ScreenShell(a,body);
-        Field wallpaper=ScreenShell.class.getDeclaredField("wallpaper");wallpaper.setAccessible(true);
-        ((ImageView)wallpaper.get(shell)).setImageBitmap(WallpaperStore.backdrop(context,dark,Ui.ACCENT));
+        shell.setBackdrops(WallpaperStore.layers(context,dark,Ui.ACCENT));
         android.util.Log.i("RenderStep","measure");
         int widthPx=Ui.dp(a,width),heightPx=Ui.dp(a,height);
         shell.measure(View.MeasureSpec.makeMeasureSpec(widthPx,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(heightPx,View.MeasureSpec.EXACTLY));shell.layout(0,0,widthPx,heightPx);

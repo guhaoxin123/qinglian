@@ -69,6 +69,35 @@ public final class AuditManagerEdges {
    Profile deleted=m.list().get(0);m.refresh(deleted);m.remove(start.id);m.update(deleted);
    check(m.list().isEmpty(),"deleted subscription never recreated by late refresh");
   }
+  // Editor commits preserve cache, refresh ordering, current selection and exact minutes.
+  {
+   SubscriptionManager m=new SubscriptionManager(new Context());Profile p0=m.addRemote("editor","https://edit.example.invalid",OLD,720);
+   int calls=Downloader.calls;Profile edited=m.editProfile(p0.id," renamed ",p0.url,null,7);
+   check(edited.name.equals("renamed")&&edited.autoUpdateMinutes==7,"editor keeps custom minutes");
+   check(OLD.equals(edited.content)&&edited.updatedAt==p0.updatedAt,"editor keeps last valid cache");
+   check(Downloader.calls==calls,"editor never downloads or selects");
+   rejected(()->m.editProfile(p0.id,"",p0.url,null,7),"empty name refused");
+   rejected(()->m.editProfile(p0.id,"x","file:///invalid",null,7),"local file URL refused");
+   rejected(()->m.editProfile(p0.id,"x","https://user:secret@example.invalid",null,7),"userinfo URL refused");
+   rejected(()->m.editProfile(p0.id,"x",p0.url,null,-1),"negative interval refused");
+   rejected(()->m.editProfile(p0.id,"x",p0.url,"AGE-SECRET-KEY-1BAD",7),"invalid identity refused");
+   Profile waiting=m.list().get(0);Downloader.fetcher=u->NEW;m.refresh(waiting);
+   m.editProfile(p0.id,"renamed again",p0.url,null,13);m.update(waiting);
+   Profile end=m.list().get(0);check(end.content.equals(NEW)&&end.name.equals("renamed again")&&end.autoUpdateMinutes==13,"refresh preserves later name and minutes");
+   waiting=m.list().get(0);m.refresh(waiting);
+   m.editProfile(p0.id,"changed URL","https://changed.example.invalid",null,1);waiting.lastError="stale";m.update(waiting);
+   end=m.list().get(0);check(end.content.equals(NEW)&&end.lastError==null&&end.autoUpdateMinutes==1,"URL change rejects stale response/errors");
+   String key="AGE-SECRET-KEY-1GFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPQ4EGAEX";
+   waiting=m.list().get(0);m.refresh(waiting);end=m.editProfile(p0.id,"keyed",end.url,key,37);m.update(waiting);
+   check(!end.ageSecret.contains(key)&&!end.ageSecret.isEmpty(),"manager persists ciphertext token only");
+   check(m.list().get(0).content.equals(NEW),"key change keeps last cache");
+   String ciphertext=end.ageSecret;end=m.editProfile(p0.id,"key retained",end.url,null,37);check(ciphertext.equals(end.ageSecret),"blank edit preserves existing identity");
+   Profile clearReply=m.list().get(0);boolean failed=false;try{m.refresh(clearReply);}catch(java.io.IOException expected){failed=true;clearReply.lastError=expected.getMessage();}m.update(clearReply);
+   check(failed&&m.list().get(0).content.equals(NEW),"keyed plaintext response never replaces cache");
+   end=m.editProfile(p0.id,"key removed",end.url,"",0);check(end.ageSecret.isEmpty()&&end.autoUpdateMinutes==0,"explicit removal clears identity");
+   android.os.Build.VERSION.SDK_INT=24;final String url=end.url;rejected(()->m.editProfile(p0.id,"x",url,key,1),"Age refused on API24");android.os.Build.VERSION.SDK_INT=35;
+   m.remove(p0.id);boolean gone=false;try{m.editProfile(p0.id,"x",url,null,0);}catch(IllegalStateException expected){gone=true;}check(gone&&m.list().isEmpty(),"editor never recreates deleted profile");
+  }
   Context e=new Context();SubscriptionManager m=new SubscriptionManager(e);
   e.alarm.cancelling=new CountDownLatch(1);e.alarm.release=new CountDownLatch(1);CountDownLatch saved=new CountDownLatch(1);AtomicReference<Throwable> err=new AtomicReference<Throwable>();
   Thread stale=new Thread(()->AutoUpdate.schedule(e));stale.start();await(e.alarm.cancelling);

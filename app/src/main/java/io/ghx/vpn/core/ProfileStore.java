@@ -43,6 +43,7 @@ public final class ProfileStore {
                     p.id = o.optString("id");
                     p.name = o.optString("name");
                     p.url = o.optString("url", "");
+                    p.ageSecret = o.optString("ageSecret", "");
                     p.content = o.optString("content", "");
                     // Stored type was inferred by older, incorrect heuristics. Content is authoritative.
                     // This read only repairs in-memory metadata; never writes or downloads on load.
@@ -80,6 +81,7 @@ public final class ProfileStore {
                     o.put("id", p.id);
                     o.put("name", p.name);
                     o.put("url", p.url == null ? "" : p.url);
+                    o.put("ageSecret", p.ageSecret == null ? "" : p.ageSecret);
                     o.put("content", p.content == null ? "" : p.content);
                     o.put("type", p.type);
                     o.put("updatedAt", p.updatedAt);

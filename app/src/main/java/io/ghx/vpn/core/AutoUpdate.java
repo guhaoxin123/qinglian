@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 订阅自动更新：应用打开、开机、以及定时闹钟触发时，按各自间隔判断是否到期，后台串行执行。
- * 最小间隔 15 分钟，因此除了打开应用，还会用闹钟在到期时自己醒来。全程不碰 VPN。
+ * 用户自定义分钟间隔，后台使用非精确闹钟；系统省电可能延迟执行。全程不碰 VPN。
  */
 public final class AutoUpdate {
 
@@ -56,7 +56,7 @@ public final class AutoUpdate {
                             Profile current = sm.store().byId(sm.list(), p.id);
                             if (current == null || !current.enabled || !current.hasUrl()
                                     || Interval.periodMs(current.autoUpdateMinutes) == 0) continue;
-                            // 15 分钟档位也要准，所以到期判断统一交给 Interval（分钟为单位）。
+                            // 自定义分钟间隔统一交给 Interval；系统后台限制仍可能延迟执行。
                             if (!Interval.due(current.updatedAt, current.autoUpdateMinutes,
                                     System.currentTimeMillis())) continue;
                             p = current;

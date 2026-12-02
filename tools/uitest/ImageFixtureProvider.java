@@ -7,6 +7,11 @@ import java.io.*;
 /** Nonexported provider for synthetic files in this test package only. */
 public final class ImageFixtureProvider extends ContentProvider {
  static volatile java.util.concurrent.CountDownLatch slowOpened;
+ // ContentResolver routes read-only content URIs through typed opens on current Android.
+ public android.content.res.AssetFileDescriptor openTypedAssetFile(Uri uri,String mime,android.os.Bundle opts,android.os.CancellationSignal signal)throws FileNotFoundException{
+  if("slow.png".equals(uri.getLastPathSegment()))return openAssetFile(uri,"r",signal);
+  return super.openTypedAssetFile(uri,mime,opts,signal);
+ }
  public android.content.res.AssetFileDescriptor openAssetFile(Uri uri,String mode,android.os.CancellationSignal signal)throws FileNotFoundException{
   if(!"slow.png".equals(uri.getLastPathSegment()))return super.openAssetFile(uri,mode,signal);
   final java.util.concurrent.CountDownLatch stop=new java.util.concurrent.CountDownLatch(1);

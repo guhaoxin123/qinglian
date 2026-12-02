@@ -56,8 +56,8 @@ check(subs.includes('manager.addRemote(name, url, text, autoUpdateMinutes)'), 'U
 check(subs.includes('manager.addRaw(name, text, 0)'), 'file and paste import stay one-shot');
 check(!/addRemote[\s\S]{0,400}(select\(|TunnelService|Session\.)/.test(mgr), 'saving a URL import never selects or starts the VPN');
 const manifest = fs.readFileSync(path.join(root, 'app/src/main/AndroidManifest.xml'), 'utf8');
-check(manifest.includes("android:versionName=\"2.4\""), "versionName is 2.4");
-check(manifest.includes("android:versionCode=\"24\""), "versionCode is 24");
+check(manifest.includes("android:versionName=\"2.5\""), "versionName is 2.5");
+check(manifest.includes("android:versionCode=\"25\""), "versionCode is 25");
 const traffic = src('io/ghx/vpn/ui/TrafficPanel.java');
 const stats = src('io/ghx/vpn/core/TrafficStats.java');
 check(stats.includes('Proxy.NO_PROXY'), 'stats bypass proxy');
@@ -86,11 +86,11 @@ check(subs.includes('"从文件导入"') && subs.includes('"从链接导入"') &
         'chooser offers file, link and paste');
 check(subs.includes('picker.setType("*/*")'), 'file picker accepts yaml/conf/txt');
 
-// 2026-11-23: auto-update is measured in minutes with a 15-minute floor, and it wakes itself up.
+// Custom minutes retain the legacy ladder helper; user editors no longer cycle presets.
 const interval = src('io/ghx/vpn/core/Interval.java');
 const auto = src('io/ghx/vpn/core/AutoUpdate.java');
 const prefs = src('io/ghx/vpn/core/Prefs.java');
-check(interval.includes('public static final int MIN_MINUTES = 15;'), '15 minutes is the floor');
+check(interval.includes('public static final int MIN_MINUTES = 1;') && interval.includes('parseInput(String input)'), 'custom whole minutes from 1 with zero off');
 check(interval.includes('{0, 15, 30, 60, 180, 360, 720, 1440}'), 'interval ladder starts at 15 minutes');
 check(!/autoUpdateHours\b/.test(subs), 'profile screen no longer talks in hours');
 check(prefs.includes('public int autoUpdateMinutes()') && !prefs.includes('public int autoUpdateHours()'),

@@ -1,6 +1,6 @@
 import io.ghx.vpn.core.Interval;
 
-/** 自动更新间隔：最小 15 分钟、档位循环、到期判断。纯算术，不碰 Android/VPN。 */
+/** 自定义分钟、严格输入校验、旧档位兼容和到期判断；不碰 Android/VPN。 */
 public final class AuditIntervalTest {
 
     private static int count;
@@ -11,13 +11,13 @@ public final class AuditIntervalTest {
     }
 
     public static void main(String[] args) {
-        check("minimum is 15 minutes", Interval.MIN_MINUTES == 15);
+        check("minimum is 1 minute", Interval.MIN_MINUTES == 1);
         check("default is 12 h", Interval.DEFAULT_MINUTES == 720);
 
         check("off stays off", Interval.normalize(0) == 0);
         check("negative is off", Interval.normalize(-30) == 0);
-        check("1 min clamps up to 15", Interval.normalize(1) == 15);
-        check("14 min clamps up to 15", Interval.normalize(14) == 15);
+        check("1 min accepted", Interval.normalize(1) == 1);
+        check("14 min accepted", Interval.normalize(14) == 14);
         check("15 min accepted", Interval.normalize(15) == 15);
         check("720 min accepted", Interval.normalize(720) == 720);
 
@@ -62,6 +62,15 @@ public final class AuditIntervalTest {
         check("label en 1440", "24 h".equals(Interval.labelEn(1440)));
         check("label en off", "Off".equals(Interval.labelEn(0)));
 
+        check("custom 7 remains 7", Interval.parseInput("7")==7);
+        check("trim and leading zeros", Interval.parseInput(" 00037 ")==37);
+        check("zero disabled", Interval.parseInput("0")==0);
+        check("integer maximum", Interval.parseInput("2147483647")==Integer.MAX_VALUE);
+        check("large millisecond conversion", Interval.periodMs(Integer.MAX_VALUE)==128849018820000L);
+        for(String bad:new String[]{null,""," ","-1","+1","1.0","1e3","12m","2147483648","99999999999","１","1 2"}) {
+            boolean rejected=false;try{Interval.parseInput(bad);}catch(IllegalArgumentException expected){rejected=true;}
+            check("invalid minutes refused: "+bad,rejected);
+        }
         System.out.println("AuditIntervalTest: " + count + " checks passed");
     }
 
@@ -71,7 +80,7 @@ public final class AuditIntervalTest {
         int smallest = Integer.MAX_VALUE;
         for (int i = 0; i < 20; i++) {
             v = Interval.next(v);
-            if (v == 0) return smallest == Interval.MIN_MINUTES;
+            if (v == 0) return smallest == 15;
             if (v < smallest) smallest = v;
         }
         return false;

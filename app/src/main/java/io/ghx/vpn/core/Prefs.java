@@ -92,7 +92,7 @@ public final class Prefs {
         return Interval.DEFAULT_MINUTES;
     }
 
-    /** 最小 15 分钟；0 = 关闭全部自动更新。 */
+    /** 最小 1 分钟；0 = 关闭全部自动更新；系统非精确闹钟可能延迟。 */
     public void autoUpdateMinutes(int minutes) {
         sp.edit().putInt(K_AUTO_MINUTES, Interval.normalize(minutes)).apply();
     }

@@ -56,6 +56,7 @@ public class MainActivity extends BaseActivity {
     private LinearLayout modeRow;
 
     private boolean pendingStart;
+    private long proxyLease;
     private boolean ipBusy;
     private boolean stopped = true;
     private SpeedTest.Cancellation speedCancellation;
@@ -154,6 +155,7 @@ public class MainActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        releaseProxyLease();
         if (speedCancellation != null) speedCancellation.cancel();
         ui.removeCallbacks(tick);
         ui.removeCallbacksAndMessages(null);
@@ -465,8 +467,22 @@ public class MainActivity extends BaseActivity {
         return null;
     }
 
+    private String visualStatus;
     private void refreshStatus() {
         boolean running = TunnelService.isRunning();
+        boolean platform = !running && !TunnelService.isStarting() && io.ghx.vpn.core.ProtocolGuard.platformActive(this);
+        String state=platform?"ikev2":TunnelService.isStarting()?"starting":running?"running":TunnelService.lastError()!=null?"error":"idle";
+        if(visualStatus!=null && !visualStatus.equals(state))io.ghx.vpn.ui.Motion.changed(statusView);
+        visualStatus=state;
+        if (platform) {
+            statusView.setText("IKEv2 / IPsec");
+            statusView.setTextColor(Ui.TEXT);
+            statusSub.setText(L10n.t(this, "由 Android 管理；代理规则与流量统计不适用", "Managed by Android; proxy rules and statistics do not apply"));
+            toggleBtn.setText(L10n.t(this, "管理 IKEv2", "Manage IKEv2"));
+            toggleBtn.setBackground(Ui.stroke(this, Ui.CARD_2, Ui.LINE, 13f, 1f));
+            toggleBtn.setTextColor(Ui.TEXT);
+            return;
+        }
         if (TunnelService.isStarting()) {
             statusView.setText(L10n.t(this, "正在连接…", "Connecting…"));
             statusSub.setText(L10n.t(this, "可点取消停止连接", "Tap Cancel to stop connecting"));
@@ -775,23 +791,55 @@ public class MainActivity extends BaseActivity {
             }, 400);
             return;
         }
-        Intent prep = VpnService.prepare(this);
-        if (prep != null) {
-            pendingStart = true;
-            startActivityForResult(prep, REQ_VPN);
-            return;
+        if (pendingStart) return;
+        if (io.ghx.vpn.core.ProtocolGuard.platformActive(this)) {
+            startActivity(new Intent(this, Ikev2Activity.class)); return;
         }
-        doStart();
+        proxyLease = io.ghx.vpn.core.ProtocolGuard.claim(this, "proxy");
+        if (proxyLease == 0L) {
+            Toast.makeText(this, L10n.t(this, "另一个连接请求尚未结束，请先取消或停止", "Another VPN request is active; cancel or stop it first"), Toast.LENGTH_LONG).show(); return;
+        }
+        try {
+            Intent prep = VpnService.prepare(this);
+            if (prep != null) {
+                pendingStart = true;
+                startActivityForResult(prep, REQ_VPN);
+                return;
+            }
+            doStart();
+        } catch (RuntimeException error) {
+            pendingStart = false; releaseProxyLease();
+            Toast.makeText(this, L10n.t(this, "无法申请 VPN，请检查系统设置", "Cannot request VPN; check Android settings"), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void releaseProxyLease() {
+        io.ghx.vpn.core.ProtocolGuard.release("proxy", proxyLease); proxyLease = 0L;
     }
 
     private void doStart() {
-        if (TunnelService.isStarting()) return;
+        if (TunnelService.isStarting()) { releaseProxyLease(); return; }
+        if (!io.ghx.vpn.core.ProtocolGuard.owns("proxy", proxyLease)
+                || io.ghx.vpn.core.ProtocolGuard.platformActive(this)) {
+            releaseProxyLease();
+            Toast.makeText(this, L10n.t(this, "连接请求已失效，请重新点击连接", "Request expired; tap Connect again"), Toast.LENGTH_LONG).show(); return;
+        }
         if (subs.list().isEmpty()) {
+            releaseProxyLease();
             Toast.makeText(this, L10n.t(this, "请先添加订阅", "Add a subscription first"), Toast.LENGTH_SHORT).show();
             startActivity(new Intent(this, SubsActivity.class));
             return;
         }
-        TunnelService.start(this);
+        try {
+            if (!TunnelService.start(this, proxyLease)) {
+                releaseProxyLease();
+                Toast.makeText(this, L10n.t(this, "连接请求已失效，请重试", "Request expired; try again"), Toast.LENGTH_SHORT).show(); return;
+            }
+            proxyLease = 0L; // Ownership transfers to the service, not the Activity lifecycle.
+        } catch (RuntimeException error) {
+            releaseProxyLease();
+            Toast.makeText(this, L10n.t(this, "系统未能启动 VPN 服务", "Android could not start the VPN service"), Toast.LENGTH_LONG).show(); return;
+        }
         statusView.setText(L10n.t(this, "正在连接…", "Connecting…"));
         statusView.setTextColor(Ui.WARN);
         statusSub.setText(L10n.t(this, "正在建立隧道", "Establishing tunnel"));
@@ -811,8 +859,11 @@ public class MainActivity extends BaseActivity {
             boolean ok = resultCode == RESULT_OK && pendingStart;
             pendingStart = false;
             if (ok) doStart();
-            else Toast.makeText(this, L10n.t(this, "未授权 VPN，无法连接",
-                    "VPN permission not granted. Cannot connect."), Toast.LENGTH_SHORT).show();
+            else {
+                releaseProxyLease();
+                Toast.makeText(this, L10n.t(this, "未授权 VPN，无法连接",
+                        "VPN permission not granted. Cannot connect."), Toast.LENGTH_SHORT).show();
+            }
         }
     }
 }

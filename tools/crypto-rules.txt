@@ -1,0 +1,1 @@
+rule org.bouncycastle.** io.ghx.vpn.crypto.bc.@1

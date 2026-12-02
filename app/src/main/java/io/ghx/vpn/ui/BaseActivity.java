@@ -35,7 +35,7 @@ public class BaseActivity extends Activity {
         super.onContentChanged();
         final View content = findViewById(android.R.id.content);
         if (content == null) return;
-        Ui.tintTree(content);
+        Ui.tintTree(content); Motion.bindTree(content);
         // Android 15 enforces edge-to-edge at target 35; keep controls out of system bars/IME.
         if (Build.VERSION.SDK_INT >= 35) {
             content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
@@ -57,7 +57,12 @@ public class BaseActivity extends Activity {
         Appearance.applyPalette(this);
         applySystemBars();
         View content = findViewById(android.R.id.content);
-        if (content != null) Ui.tintTree(content);
+        if (content != null) { Ui.tintTree(content); Motion.bindTree(content); }
+    }
+
+    @Override protected void onStop() {
+        View content=findViewById(android.R.id.content); if(content!=null)Motion.stopTree(content);
+        super.onStop();
     }
 
     @Override public void onConfigurationChanged(Configuration newConfig) {

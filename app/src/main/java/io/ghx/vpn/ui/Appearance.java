@@ -122,7 +122,7 @@ public final class Appearance {
     public static String signature(Context context) {
         return language(context) + '|' + locale(context).toLanguageTag() + '|'
                 + theme(context) + '|' + isDark(context) + '|'
-                + isDynamic(context) + '|' + accent(context) + '|' + WallpaperStore.signature(context);
+                + isDynamic(context) + '|' + accent(context) + '|' + WallpaperStore.signature(context) + '|' + Motion.preference(context);
     }
 
     public static void applyPalette(Context context) {

@@ -18,27 +18,31 @@ echo "[2/6] aapt2 link"
 $TC/aapt2 link -o $OUT/base.apk \
   -I $TC/android.jar \
   --manifest $SRC/AndroidManifest.xml \
-  --java $OUT/gen \
+  --java $OUT/gen -A $SRC/assets \
   -R $OUT/res.zip \
   --min-sdk-version 24 --target-sdk-version 35 \
   --auto-add-overlay
 
 echo "[3/6] javac"
-find $SRC/java $OUT/gen -name '*.java' > $OUT/sources.txt
+sh "$P/tools/prepare-crypto.sh" "$P" "$OUT"
+mkdir "$OUT/compiler-stubs"
+"$J/javac" -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath "$TC/android.jar" -d "$OUT/compiler-stubs" "$P/tools/compiler-stubs/java/lang/invoke/LambdaMetafactory.java"
+# L2TP remains unintegrated and excluded; platform IKEv2 is part of the application.
+find "$SRC/java" "$OUT/gen" -name '*.java' ! -path '*/net/daniellehmann/*' > "$OUT/sources.txt"
 $J/javac -encoding UTF-8 -source 8 -target 8 -nowarn \
-  -bootclasspath $TC/android.jar -d $OUT/classes @$OUT/sources.txt
+  -bootclasspath "$OUT/compiler-stubs:$TC/android.jar" -cp "$OUT/bc-android.jar" -d $OUT/classes @$OUT/sources.txt
 for c in io/ghx/vpn/MainActivity io/ghx/vpn/NodesActivity io/ghx/vpn/SubsActivity io/ghx/vpn/svc/TunnelService; do
   test -f "$OUT/classes/$c.class" || { echo "缺少必要 class: $c"; exit 1; }
 done
 
 echo "[4/6] d8"
 find $OUT/classes -name '*.class' > $OUT/classes.txt
-$J/java -cp $TC/d8.jar com.android.tools.r8.D8 --min-api 24 --lib $TC/android.jar --output $OUT/dex @$OUT/classes.txt
+$J/java -cp $TC/d8.jar com.android.tools.r8.D8 --min-api 24 --lib $TC/android.jar --output $OUT/dex @$OUT/classes.txt "$OUT/bc-android.jar"
 
 echo "[5/6] 组装"
 $J/javac -nowarn -d $P/tools $P/tools/ZipPack.java
 cd $OUT/apk && unzip -q -o $OUT/base.apk
-cp $OUT/dex/classes.dex $OUT/apk/classes.dex
+cp $OUT/dex/classes*.dex $OUT/apk/
 # Refuse a seemingly successful APK that cannot load its bundled native core.
 mkdir -p "$OUT/apk/lib/arm64-v8a"
 for lib in libbridge.so libclash.so libc++_shared.so liblkengine.so; do

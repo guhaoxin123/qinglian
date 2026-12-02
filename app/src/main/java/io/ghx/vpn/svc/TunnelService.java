@@ -55,6 +55,7 @@ public class TunnelService extends VpnService implements Runnable {
     private volatile boolean stopRequested;
     private volatile Thread worker;
     private ParcelFileDescriptor tunFd;
+    private long protocolLease;
 
     public static boolean isStarting() { return starting; }
 
@@ -66,11 +67,21 @@ public class TunnelService extends VpnService implements Runnable {
         return lastError;
     }
 
-    public static void start(android.content.Context ctx) {
-        Intent i = new Intent(ctx, TunnelService.class);
-        i.setAction(ACTION_START);
-        if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
-        else ctx.startService(i);
+    public static boolean start(android.content.Context ctx, long token) {
+        synchronized (io.ghx.vpn.core.ProtocolGuard.class) {
+            if (!io.ghx.vpn.core.ProtocolGuard.owns("proxy", token)
+                    || io.ghx.vpn.core.ProtocolGuard.platformActive(ctx)) return false;
+            Intent i = new Intent(ctx, TunnelService.class);
+            i.setAction(ACTION_START); i.putExtra("protocolLease", token);
+            try {
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
+                else ctx.startService(i);
+                return true;
+            } catch (RuntimeException error) {
+                io.ghx.vpn.core.ProtocolGuard.release("proxy", token);
+                throw error;
+            }
+        }
     }
 
     public static void stop(android.content.Context ctx) {
@@ -96,11 +107,26 @@ public class TunnelService extends VpnService implements Runnable {
         if (!ACTION_START.equals(action)) return START_NOT_STICKY;
         if (worker != null && worker.isAlive()) return START_NOT_STICKY;
         startForeground(NOTIFY_ID, buildNotification(L10n.t(this, "正在启动…", "Starting…")));
-        lastError = null;
-        stopRequested = false;
-        starting = true;
-        worker = new Thread(this, "tunnel");
-        worker.start();
+        synchronized (io.ghx.vpn.core.ProtocolGuard.class) {
+            long token = intent.getLongExtra("protocolLease", 0L);
+            if (!io.ghx.vpn.core.ProtocolGuard.holdProxy(this, token)) {
+                io.ghx.vpn.core.ProtocolGuard.release("proxy", token);
+                lastError = "连接请求已失效，或 IKEv2 尚未停止 / Request expired or IKEv2 still active";
+                stopForeground(true); stopSelf(); return START_NOT_STICKY;
+            }
+            protocolLease = token;
+            lastError = null;
+            stopRequested = false;
+            starting = true;
+            worker = new Thread(this, "tunnel");
+            try { worker.start(); }
+            catch (RuntimeException error) {
+                starting = false;
+                io.ghx.vpn.core.ProtocolGuard.release("proxy", protocolLease);
+                protocolLease = 0L; stopForeground(true); stopSelf();
+                throw error;
+            }
+        }
         return START_NOT_STICKY;
     }
 
@@ -215,7 +241,11 @@ public class TunnelService extends VpnService implements Runnable {
                     owner = null;
                 }
                 if (owner == null) { running = false; starting = false; }
-            } finally { Session.CORE_LOCK.unlock(); }
+            } finally {
+                Session.CORE_LOCK.unlock();
+                io.ghx.vpn.core.ProtocolGuard.release("proxy", protocolLease);
+                protocolLease = 0L;
+            }
             // 失败或断开后立即收尾，不留一个空转的 VPN 服务
             stopSelf();
             try {
