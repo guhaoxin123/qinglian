@@ -1,1 +1,0 @@
-package io.ghx.vpn.core; public final class SecretStore {public static String seal(String k,String v){throw new AssertionError("Storage not part of JVM boundary suite");}public static String open(String k,String v){throw new AssertionError("Storage not part of JVM boundary suite");}}

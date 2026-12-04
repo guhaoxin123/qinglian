@@ -1,72 +1,45 @@
-# 轻连 LitLink
+# 轻连 Little 1.0
 
-轻量级 Android 代理客户端，Clash 内核（mihomo）+ TUN 转发，支持 Clash / Surfboard / v2ray URI / ql 混合订阅。包名 `io.ghx.vpn`，Android 7.0+，arm64。独立的系统 IKEv2 功能需要 Android 11+ 和设备 IPsec 隧道支持；Age 加密订阅需要 Android 8+。
+面向小体积的独立精简版：**包名 `io.ql.little`，仅 arm64-v8a，最低 Android 7 / API 24、4 KiB 内存页设备**。应用内置 Leaf 原生核心，无需首次运行下载核心。APK 目标不超过 10,000,000 字节。
 
-> 由 DSH 编写
-
-## 当前版本：2.5
-
-- **应用壁纸透明，不模糊**：设置 → 外观 → Aero 与自定义壁纸。透明度 0–100%，默认 35%；0% 显示图片，100% 只保留应用主题底色。只改变壁纸图片，不改变系统壁纸、原图或文字/按钮透明度。Aero 卡片采用半透明底色与细边高光，不采样或模糊背景。
-- **短动效**：有限的入场、按压和内容变化动画；可关闭，尊重系统关闭动画和省电模式，不延迟业务点击。
-- **订阅编辑**：修改名称、URL、更新分钟数和可选的 `AGE-SECRET-KEY-…`。Age v1 X25519 支持二进制和文本装甲；私钥通过 Android Keystore 加密保存，完整认证、UTF-8 和订阅校验成功后才替换缓存。
-- **分钟数输入框**：取消 / 确认，接受 0–2147483647 的整数；0 关闭、最短 1 分钟，全局 0 暂停所有订阅自动更新。Android 非精确调度可能延迟，并非保证每分钟执行。
-- **IKEv2/IPsec PSK 与用户名/密码**：设置中独立入口，使用 Android 公共 `VpnManager` 接口。先保存，再手动确认连接和系统授权；保存、退出、取消授权不会连接。与首页代理 VPN 互斥。**L2TP/IPsec 尚未实现，不能连接。**
-- **原功能保留**：34 项覆写、订阅与节点选择、统计、ql 转换、分应用绕过、更新、日志、原签名校验和所有导入入口。
-
-[2.5 发行与验证范围](RELEASE-2.5.md) · [透明壁纸与动效设计](AERO-DESIGN.md) · [依赖、许可与构建](BUILD-DEPENDENCIES.md)
-
-## IKEv2 使用边界
-
-- PSK 按输入的 UTF-8 文本使用，不做隐式 Base64/十六进制转换。用户名/密码模式使用系统根证书或一张有效 PEM CA；不提供“信任所有证书”。
-- 配置与密码在本机加密保存。留空保留原秘密仅适用于认证类型和对应服务器/身份等绑定字段未改变的情形；输入框不回显已存秘密。
-- 连接只使用已保存配置。代理订阅、规则、节点选择、排除应用和代理流量统计**不适用于**系统 IKEv2。
-- Android 13+ 使用公开状态接口；Android 11/12 只能显示“已请求”，不能据此宣称连接成功。停止后再切换 VPN；这些版本在系统外部断开后，应用仍可能要求显式停止以清除保守状态。
-- 一个应用内的代理/IKEv2 请求使用带令牌的互斥控制；未完成的授权请求有超时，旧页面/旧回调不能释放新请求。
-- **本轮没有开启 VPN，没有对真实服务器进行 IKEv2 握手、认证、路由、DNS 或流量验证。** 离线测试和表单检查不证明实际连通。
+> 首版为预发布。只完成离线解析、构建、签名与原生库 ABI 检查，**没有安装/界面实测，没有启动 VPN 或做真实联网验证**。界面“隧道运行中”只表示内核运行，不代表互联网已连通。
 
 ## 保留功能
 
-- 多订阅、手动刷新、文件/链接/粘贴导入，远程 URL 保存供以后更新。编辑保存不下载、不切换节点、不重载 VPN，刷新失败保留旧缓存。
-- Clash YAML、Surfboard conf、v2ray URI/Base64 列表和显式 ql 包装；保守结构检查不是完整 YAML 校验器。
-- 节点记忆、测速排序，规则/全局/直连模式，分应用绕过；首页统计不主动启动内核。
-- 34 项覆写全部支持“不修改”；它指沿用轻连生成配置，不保证原样沿用订阅文本。内置 DNS 模式会接管其它 DNS 项，代理 TUN 仍为 IPv4-only；远程/CORS 控制接口强制 Secret 检查。
-- 中文/English、跟随系统/浅色/深色、Material You、自定义配色、手机窄栏和平板有界内容区。
-- 应用更新来自 `guhaoxin123/qinglian` 正式发行版；下载、安装需确认。授权返回后仍需再次点击安装，缓存 APK 重新校验。
-- 日志读取有界、可取消，分享前确认并脱敏；仍需人工检查。反馈与作者主页入口保留。
-- 开机/覆盖升级接收器仅检查到期订阅，不自动开启 VPN；覆盖安装也可能触发该订阅检查。
+- 原生 Android Views：连接、节点、订阅、设置四页。
+- HTTP(S) 订阅、粘贴、系统文件选择器导入；手动刷新/切换/删除。
+- Clash YAML/JSON 节点、URI、Base64、ql 混合格式；预览确认后保存。
+- 节点搜索、分页选择、兼容性说明；不兼容节点保留但不能选中连接。
+- 用户手动连接/断开、前台通知、可配置 IPv4 DNS、局域网直连开关。
+- 私有目录原子保存；独立数据和独立发行通道，不读取/迁移轻连完整版数据。
 
-## ql 与普通 URI 列表
+## 首版协议范围
 
-只有明确的 `ql://` / `ql:` 包装才提供 ql 格式证据。无标记的 URI 列表，即使同一行多个链接、协议混合、使用空格/逗号/分号/竖线/转义换行/首尾相连，或外套一至两层 Base64，也仍是 **v2ray**。
+| 协议 | 支持范围 |
+|---|---|
+| Shadowsocks | aes-128-gcm、aes-256-gcm、chacha20-ietf-poly1305；不含插件/2022 |
+| VMess | AEAD / alterId=0；aes-128-gcm、chacha20-poly1305；auto 选择 aes-128-gcm；TCP、TLS、WS、TLS+WS |
+| Trojan | TLS 或 TLS+WS，必须校验证书 |
+| SOCKS5 | 原生 TCP/UDP，允许用户名密码；不支持 TLS/WS 链 |
 
-若需要 ql，在订阅卡片横向操作栏点“转换为 ql”并确认。转换校验前后完整节点参数相同，只加包装；不下载、不切换节点、不连接 VPN。刷新保留 ql 格式，远端变成其它不兼容格式时拒绝更新并保留旧缓存。
+UDP/DNS 需节点支持；显式 udp=false 的配置会被拒绝。**VLESS 暂禁用**：Leaf 0.14.2 的 VLESS TCP 实现固定发送 Vision 扩展，不能视为普通 VLESS 兼容实现。HY2、TUIC、WireGuard、SSR、Reality、Vision、gRPC/H2/XHTTP、SS 插件、SS2022、自定义 TLS 指纹/证书和跳过证书校验均不支持。未知参数按不兼容处理，不静默降级。
 
-## 构建与测试
+Clash **只导入 proxies 节点**，不执行规则、代理组、providers、脚本或远程内核配置。Surfboard、Age 加密订阅暂不支持。
 
-项目在 Android 设备上通过 shell 用户构建，无 Gradle。SDK/JDK/D8/aapt2/apksigner 工具链、原生库和原签名私钥不在源码包中；两项固定版本 Java 依赖包含在源码包中，其哈希、来源与许可见 [构建文档](BUILD-DEPENDENCIES.md)。这不是无需外部输入、已证明逐字节可复现的完整原生构建。
+## 网络与隐私边界
 
-```sh
-sh tools/test-offline.sh
-node tools/testsrc/AuditTunContract.js
-node tools/testsrc/AuditAeroContract.js
-node tools/testsrc/AuditOverrideContract.js
-sh tools/build.sh
-```
+- 默认全局 IPv4；可选 RFC1918/loopback/link-local 直连。未配置 IPv6 地址族，Android 阻断 IPv6；不提供 IPv6 代理。
+- Little 自身 UID 不进入隧道，避免内核连接循环；订阅下载和核心引导 DNS 走系统网络。DNS 为普通 UDP，不提供 DoH/DoT，不能宣传“DNS 全程加密”。
+- 所有 TLS 校验证书。HTTP 订阅先提示风险；HTTPS 重定向到 HTTP 会拒绝。
+- 每份订阅最多 2 MiB/5000 节点，最多 20 份，总原文 20 MiB；YAML 安全构造器并限制别名、深度和节点预算。
+- 不含自动连接、开机启动、自动刷新、自动更新、遥测、广告、测速、壁纸、IPSec/IKEv2/L2TP、完整规则数据库或分应用设置。
+- 连接前检测其它 VPN 并拒绝抢占。断开/启动失败会结束自己的 :vpn 进程以回收描述符；不会操作完整版进程。
+- 不包含用户订阅、节点凭据或签名私钥。测试只使用 example.org、文档 IP 与虚构凭据。
 
-JVM 测试只使用合成数据、假网络和必要的 Android 测试替身。独立 `io.ghx.vpn.uitest` 包不申请 INTERNET、不带原生库、不声明 VPN 服务，表单测试不调用真实 provision/start/stop。测试替身和编译期 LambdaMetafactory 占位类不得进入正式 APK；正式包校验扫描全部 DEX。
+## 下载、源码与构建
 
-本轮通过 IKEv2 后端 151 项、连接互斥 219 项、设备隔离 IKEv2 77 项、透明效果 83 项、壁纸导入 30 项（包括慢提供器取消）、订阅/分钟弹窗 37 项、覆写编辑弹窗 47 项，以及其余离线回归与合成布局检查。详见发行说明。旋转、多窗口、全部导航、真实动画流畅度、旧 Android 设备兼容性和连接态端到端测试未完成。
+- [Little 1.0 预发布](https://github.com/guhaoxin123/qinglian/releases/tag/little-v1.0)
+- [little 分支](https://github.com/guhaoxin123/qinglian/tree/little)
+- [构建与依赖](BUILD.md)、[版本说明](RELEASE-1.0.md)、[许可及来源](third_party/README.md)
 
-构建缺少原签名密钥即停止，不生成替代密钥。应用仅包含公开证书指纹；测试夹具只包含公开证书和公开的合成加密测试数据，没有生产私钥或用户配置。客户端签名检查不是不可破解的防篡改机制。
-
-## 下载
-
-[2.5 发行版](https://github.com/guhaoxin123/qinglian/releases/tag/v2.5)：
-- `qinglian_2.5.apk`
-- `qinglian_2.5-source.tgz`
-
-使用原签名覆盖升级，不需卸载或清理数据。历史说明保留于 `RELEASE-*.md`。
-
-## 说明
-
-仅供学习与自用，请遵守当地法律法规。本项目不提供任何节点或订阅。
+Little 发布使用 little-v* 标签和 qinglian-little_* 资产名，标记 prerelease / make_latest=false，**不占用完整版 /releases/latest**。每次正式发布 Little 改动时，同步提交对应源码及 APK/源码压缩包；已发布版本不原地换包。

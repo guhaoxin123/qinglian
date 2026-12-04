@@ -1,0 +1,2 @@
+import java.io.*;import java.nio.file.*;import java.util.*;
+public final class SourceList {public static void main(String[] a)throws Exception{List<String> out=new ArrayList<>();for(int i=1;i<a.length;i++){try(java.util.stream.Stream<Path> s=Files.walk(Paths.get(a[i]))){s.filter(p->p.toString().endsWith(a[0])).forEach(p->out.add(p.toString()));}}Collections.sort(out);for(String p:out)System.out.println(p);}}

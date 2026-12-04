@@ -1,1 +1,0 @@
-package io.ghx.vpn.svc; public final class TunnelService {public static boolean running,starting;public static boolean isRunning(){return running;}public static boolean isStarting(){return starting;}}

@@ -1,0 +1,32 @@
+{
+  "apk": {
+    "bytes": 7812174,
+    "sha256": "1739919adace80068ef801996c82fd7d83b43e6eb44e1892b408278f92459ce8",
+    "package": "io.ql.little",
+    "versionName": "1.0",
+    "versionCode": 1,
+    "minSdk": 24,
+    "targetSdk": 35,
+    "abi": "arm64-v8a",
+    "memoryPageSize": 4096,
+    "signingCertSha256": "0a9a6adfe1f9d72ea7acb819dbfb84723c427b10ab3128f7fff8517388eec951"
+  },
+  "checks": {
+    "sourceMatchesBuild": true,
+    "apkEntries": 15,
+    "dexClasses": 437,
+    "offlineAssertionsPerRuntime": 45,
+    "nativeConfigParsesPerRuntime": 5,
+    "jvm": true,
+    "androidArt": true,
+    "apkInstalled": false,
+    "uiTested": false,
+    "vpnStarted": false,
+    "networkTested": false
+  },
+  "limitations": [
+    "No APK installation or UI test",
+    "No runtime/VPN or real node connection test",
+    "Only 4 KiB page-size arm64 devices supported"
+  ]
+}

@@ -1,1 +1,0 @@
-package android.content.pm; public final class PackageManager { public boolean ipsec=true;public boolean hasSystemFeature(String feature){return ipsec&&feature.equals("android.software.ipsec_tunnels");} }
