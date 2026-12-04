@@ -37,8 +37,18 @@ sh tools/test-offline.sh /data/local/tmp/your-build/qinglian-little/build-TIMEST
 
 ## 测试边界
 
-OfflineTest：合成 URI/Base64/ql/Clash、兼容性拒绝、参数和资源限制、链序列等。NativeConfigTest：加载 JNA/Leaf，leaf_test_config 检查 5 份合成配置（含假 TUN fd 的**语法解析**），检查不存在 runtime 的 readiness / shutdown ABI。
+OfflineTest：合成 URI/Base64/ql/Clash、兼容性拒绝、参数和资源限制、链序列等。NativeConfigTest：加载 JNA/Leaf，leaf_test_config 检查 9 份合成配置（新增 VLESS TCP/TLS/WS/TLS+WS）（含假 TUN fd 的**语法解析**），检查不存在 runtime 的 readiness / shutdown ABI。
 
 test-offline.sh 分别在 OpenJDK 和 Android ART standalone shell 进程运行测试；不安装 APK、不启动 Activity、不调用 leaf_run_with_config_string、不创建网络连接或 VPN。假 fd 不被打开/关闭。原生 config parse 不是 outbound 实例化或连接测试。
 
-未覆盖：安装/真实 UI 生命周期、系统授权/通知、真实节点 TCP/UDP/DNS/断线恢复、网络切换、其它 Android 版本。Leaf ELF LOAD 对齐为 4096，当前明确不支持 16 KiB 页大小设备，连接前会拒绝，不建立 VPN。首版必须保留预发布标记，不能把离线 PASS 当作端到端连接通过。
+未覆盖：安装/真实 UI 生命周期、系统授权/通知、真实节点 TCP/UDP/DNS/断线恢复、网络切换、其它 Android 版本。1.1 重编后的 Leaf ELF LOAD 对齐已为 16384，但没有 16 KiB 真机验证，仍保留 4 KiB 设备限制，连接前检查，不在未验证页大小设备上建立 VPN。仍保留预发布标记，不能把离线 PASS 当作端到端连接通过。
+
+## Little 原生核心重编
+
+1.1 不再使用未修改的上游 .so：对固定 Leaf 0.14.2 提交应用 native/apply-core.py 和 native/overrides/ 中的标准 VLESS 修订，再以最小 feature 集编译 cdylib（opt-level=z、LTO、单 codegen unit、strip）。保留 SS/VMess/VLESS/Trojan/SOCKS5、TLS/WS、TUN；未编译 Reality/QUIC/其它无关 endpoint。
+
+构建定义见 .github/workflows/little-native.yml，只在 little 分支运行，不读取任何仓库 secret，不签名 APK。Rust 1.94.0、Android NDK 27.2.12479018、API 24；checkout/upload action 固定完整 SHA。完整 Cargo.lock 与 netstack-smoltcp 提交已锁定，构建采用 --locked。源码归档会核对 SHA-256；锁定依赖需要网络下载。
+
+VLESS 测试为 native/tests/ 的 13 项内存内合成测试：无 flow 请求头、IPv4/IPv6/domain、错误输入、分片/短读/Pending、响应 addons、EOF、UDP 粘包/分片/边界，不使用真实节点或系统 VPN。构建证据与原生输入哈希见 native/evidence/ 和 native/provenance.json。
+
+已固定主要源码、工具版本与依赖，但 CI 系统镜像/apt 仍不是完全封存环境，未做两次独立逐字节重建比对；不宣称完全可复现或端到端联网验证。

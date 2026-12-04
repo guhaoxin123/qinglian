@@ -1,0 +1,6 @@
+warning: [options] bootstrap class path not set in conjunction with -source 8
+1 warning
+PASS 73 offline assertions; no network/VPN used
+PASS native load + 9 config parses + byte bool/uint16 ABI; NO VPN, NO runtime start
+PASS 73 offline assertions; no network/VPN used
+PASS native load + 9 config parses + byte bool/uint16 ABI; NO VPN, NO runtime start

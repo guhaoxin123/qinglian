@@ -101,8 +101,9 @@ public final class V2rayUriParser {
         for (int i = 0; i < parts.length; i++) {
             if (parts[i].length() == 0) continue;
             int eq = parts[i].indexOf('=');
-            if (eq < 0) m.put(parts[i], "");
-            else m.put(parts[i].substring(0, eq), dec(parts[i].substring(eq + 1)));
+            String key = dec(eq < 0 ? parts[i] : parts[i].substring(0, eq));
+            if (m.containsKey(key)) throw new IllegalArgumentException("重复的 URI 参数：" + key);
+            m.put(key, eq < 0 ? "" : dec(parts[i].substring(eq + 1)));
         }
         return m;
     }
@@ -184,7 +185,8 @@ public final class V2rayUriParser {
 
     /** 公共的传输层参数（ws/grpc/h2/tcp + tls）。 */
     private static void applyTransport(Node n, Map<String, String> q, String netDefault) {
-        for (String k : q.keySet()) if (!java.util.Arrays.asList("type","security","tls","sni","peer","host","path","wspath","alpn","allowInsecure","insecure","fp","headerType").contains(k)) n.put("little-unsupported", "Little 不支持 URI 参数："+k);
+        for (String k : q.keySet()) if (!java.util.Arrays.asList("type","security","tls","sni","peer","host","path","wspath","alpn","allowInsecure","insecure","fp","headerType").contains(k)
+                && !("vless".equals(n.type) && (k.equals("flow") || k.equals("encryption")))) n.put("little-unsupported", "Little 不支持 URI 参数："+k);
         String net = q.get("type");
         if (net == null) net = netDefault;
         if (net == null) net = "tcp";
@@ -332,7 +334,8 @@ public final class V2rayUriParser {
         n.put("uuid", uuid);
         n.put("udp", true);
         String flow = q.get("flow");
-        if (flow != null && flow.length() > 0) n.put("flow", flow);
+        if (flow != null) n.put("flow", flow);
+        if (q.containsKey("encryption")) n.opts.put("encryption", q.get("encryption"));
         applyTransport(n, q, "tcp");
         return n;
     }

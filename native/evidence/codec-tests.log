@@ -1,0 +1,44 @@
+ Downloading crates ...
+  Downloaded quote v1.0.47
+  Downloaded tokio-macros v2.6.1
+  Downloaded proc-macro2 v1.0.107
+  Downloaded unicode-ident v1.0.27
+  Downloaded bytes v1.12.2
+  Downloaded pin-project-lite v0.2.19
+  Downloaded syn v2.0.119
+  Downloaded tokio v1.49.0
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling bytes v1.12.2
+   Compiling pin-project-lite v0.2.19
+   Compiling syn v2.0.119
+   Compiling tokio-macros v2.6.1
+   Compiling tokio v1.49.0
+   Compiling little-vless-codec-tests v1.1.0 (/home/runner/work/qinglian/qinglian/native/tests)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.32s
+     Running unittests src/lib.rs (native/tests/target/debug/deps/little_vless_codec_tests-0de63afcd33ca3e2)
+
+running 13 tests
+test tests::invalid_headers_fail_closed ... ok
+test tests::tcp_empty_read_does_not_consume_header ... ok
+test tests::oversized_udp_send_rejected ... ok
+test tests::ipv6_header ... ok
+test tests::tcp_invalid_version_and_truncation ... ok
+test tests::tcp_header_has_no_flow ... ok
+test tests::tcp_no_addons_small_reads ... ok
+test tests::tcp_fragmented_response_and_payload ... ok
+test tests::udp_header_and_ipv4 ... ok
+test tests::tcp_writes_stay_inside_transport ... ok
+test tests::udp_all_fragment_sizes_and_addons ... ok
+test tests::udp_invalid_version_truncation_and_bounds ... ok
+test tests::udp_maximum_length_fragmented ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests little_vless_codec_tests
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

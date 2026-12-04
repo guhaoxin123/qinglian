@@ -1,8 +1,9 @@
-轻连 Little 1.0 — bundled third-party components
+轻连 Little 1.1 — bundled third-party components
 
 Leaf 0.14.2, copyright eycorsican and Leaf contributors, Apache License 2.0.
 Source: https://github.com/eycorsican/leaf/tree/4cb248086c8a2b746ce11e977244a62f70b728cf
-Unmodified official Android arm64 shared library. Core source archive supplied in third_party.
+Modified for Qinglian Little: standard no-flow VLESS TCP/UDP framing and minimal-feature Android cdylib build.
+Original core source archive supplied in third_party; reviewed overrides, pinned Cargo.lock, build workflow and evidence supplied in native/.
 
 Java Native Access 5.18.1, copyright Timothy Wall and JNA contributors.
 Source: https://github.com/java-native-access/jna/tree/5.18.1

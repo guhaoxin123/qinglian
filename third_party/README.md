@@ -6,7 +6,7 @@
 | JNA 5.18.1 | https://repo.maven.apache.org/maven2/net/java/dev/jna/jna/5.18.1/jna-5.18.1.aar ；选择 Apache-2.0 授权，含 libffi MIT-style |
 | SnakeYAML 2.5 | https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.5/snakeyaml-2.5.jar ；Apache-2.0 |
 
-Leaf 固定提交 4cb248086c8a2b746ce11e977244a62f70b728cf；官方 leaf-android-libs.zip 资产 id 362046532，压缩包 SHA-256 75a41445a85e1bb7b7215c80e98e564b8e5bbf241781e0df0be1a729a1d4efbc。只取 arm64 原生库，未修改二进制。配套 leaf.h 与该提交源码归档 leaf-0.14.2-source.tar.gz 均保留。
+Leaf 固定提交 4cb248086c8a2b746ce11e977244a62f70b728cf；1.1 使用本项目从该源码重编的 arm64 cdylib，不是上游未修改的预编译二进制。native/apply-core.py 与 native/overrides/ 修正标准 VLESS TCP/UDP 帧（无 flow、正确处理响应附加字段/分片/长度/错误），裁剪未使用的 endpoint，未提供 Reality/Vision。配套 leaf.h 与原始源码归档 leaf-0.14.2-source.tar.gz 均保留。
 
 源码归档 SHA-256：f59a9997bca4c600e88733f5f7beb70ab286efecc094dfe14bf793854fcb6a12。
 
@@ -14,4 +14,4 @@ JNA 从 Android AAR 提取 classes.jar 与 arm64-v8a/libjnidispatch.so；不是�
 
 许可文本、版权说明随 APK 放在 app/src/main/assets/licenses，应用设置页可阅读。Leaf 源码归档包含其构建定义；JNA 源码：https://github.com/java-native-access/jna/tree/5.18.1 ；SnakeYAML 源码：https://bitbucket.org/snakeyaml/snakeyaml/src/snakeyaml-2.5/ 。
 
-**可复现性限制：**当前使用上游预编译 Leaf，未从源码重编 Rust 核心；上游该提交没有 Cargo.lock，且存在浮动传递依赖，不能声称提供了该 .so 的逐字节可复现构建或完整锁定 SBOM。Leaf ELF LOAD 为 4096 对齐，当前仅支持 4 KiB 内存页设备；16 KiB 页大小设备连接前会拒绝。
+**构建记录与限制：**native/Cargo.lock 固定本次解析的依赖；native/tests/Cargo.lock 固定合成测试依赖。native/provenance.json 记录 CI 提交、run、artifact、核心 SHA-256、Rust/NDK 版本；native/evidence 包含编译/测试输出、依赖树、ELF 和导出符号。不包含签名私钥、token 或用户节点。主要输入已锁定，但 CI 系统镜像/apt 未封存，未验证独立构建逐字节一致，不宣称完整可复现 SBOM。Leaf LOAD 已改为 16384 对齐，应用仍保留只开放已验证 4 KiB 页设备的限制。

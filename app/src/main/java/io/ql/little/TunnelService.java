@@ -29,7 +29,7 @@ public final class TunnelService extends VpnService {
   if(!state.equals("idle")||terminateScheduled)return START_NOT_STICKY;
   state="starting";error="";cancelled.set(false);closing=false;int token=++generation;runtime=(short)(runtime==32767?1:runtime+1);
   try{showNotification("正在启动");String config=intent.getStringExtra("config");label=intent.getStringExtra("label");if(label==null)label="已选节点";
-   if(android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE)!=4096)throw new IllegalArgumentException("当前 Leaf 二进制仅支持 4 KiB 内存页设备");
+   if(android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE)!=4096)throw new IllegalArgumentException("当前 Little 仅验证 4 KiB 内存页设备，16 KiB 暂未开放");
     if(config==null||config.length()>65536)throw new IllegalArgumentException("节点配置过大或无效");
    if(VpnService.prepare(this)!=null)throw new IllegalStateException("尚未取得 VPN 授权");
    ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);

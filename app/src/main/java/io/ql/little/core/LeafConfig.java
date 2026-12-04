@@ -4,7 +4,7 @@ import java.util.*;
 import static io.ql.little.core.Data.obj;
 /** Explicit, fail-closed compatibility layer; no remote native config is executed. */
 public final class LeafConfig {
- public static final String SUPPORT="SS（AEAD）、VMess（alterId=0）、Trojan、SOCKS5；TCP / TLS / WebSocket。\n不支持 VLESS（上游固定 Vision，暂禁用）/ HY2 / TUIC / WireGuard / SSR、Reality / Vision、gRPC / H2 / XHTTP、SS 插件 / SS2022。Clash 仅导入节点，不导入规则或代理组。";
+ public static final String SUPPORT="SS（AEAD）、VMess（alterId=0）、VLESS（标准无 flow）、Trojan、SOCKS5；TCP / TLS / WebSocket。\nVLESS 支持标准 UDP-over-stream，不支持 Reality / Vision / XUDP。另不支持 HY2 / TUIC / WireGuard / SSR、gRPC / H2 / XHTTP、SS 插件 / SS2022。Clash 仅导入节点，不导入规则或代理组。";
  private LeafConfig(){}
  static String s(Node n,String k,String d){return Data.text(n.opts,k,d);}
  static boolean yes(Node n,String k){return Json.bool(n.opts,k,false);}
@@ -15,9 +15,11 @@ public final class LeafConfig {
   require(n.port>0&&n.port<65536,"节点端口无效");
    require(validHost(n.server),"节点地址格式无效");
   String type=n.type==null?"":n.type.toLowerCase(Locale.ROOT), net=s(n,"network","tcp");
-  require(Arrays.asList("ss","vmess","trojan","socks5").contains(type),"Little 不支持协议："+type);
+  require(Arrays.asList("ss","vmess","vless","trojan","socks5").contains(type),"Little 不支持协议："+type);
   require(net.equals("tcp")||net.equals("ws"),"Little 不支持传输："+net);
-  require(s(n,"flow","").isEmpty(),"Little 不支持 VLESS flow / Vision");
+  require(!n.opts.containsKey("flow")||(n.opts.get("flow") instanceof String&&s(n,"flow","").isEmpty()),"Little 不支持 VLESS flow / Vision");
+   require(!n.opts.containsKey("encryption")||(type.equals("vless")&&"none".equals(n.opts.get("encryption"))),"VLESS 仅支持 encryption=none");
+   if(type.equals("vless"))for(String k:Arrays.asList("cipher","alterId","password","username"))require(!n.opts.containsKey(k),"VLESS 不支持参数："+k);
   require(!n.opts.containsKey("reality-opts"),"Little 暂不支持 Reality");
   require(!n.opts.containsKey("little-unsupported"),s(n,"little-unsupported","不支持的节点参数"));
   require(s(n,"plugin","").isEmpty(),"Little 不支持 SS 插件");
@@ -25,10 +27,10 @@ public final class LeafConfig {
    require(!n.opts.containsKey(k),"Little 不支持参数："+k);
   require(s(n,"client-fingerprint","").isEmpty(),"Little 不支持自定义 TLS 指纹");
   require(!yes(n,"skip-cert-verify"),"Little 不允许跳过证书校验");
-  for(String k:n.opts.keySet()) require(Arrays.asList("uuid","alterId","cipher","password","username","network","tls","servername","sni","alpn","udp","ws-opts","skip-cert-verify","client-fingerprint","little-unsupported").contains(k),"Little 不支持参数："+k);
+  for(String k:n.opts.keySet()) require(Arrays.asList("uuid","alterId","cipher","password","username","network","tls","servername","sni","alpn","udp","ws-opts","skip-cert-verify","client-fingerprint","little-unsupported","flow","encryption").contains(k),"Little 不支持参数："+k);
   for(String field:Arrays.asList("tls","udp","skip-cert-verify"))if(n.opts.containsKey(field))require(n.opts.get(field) instanceof Boolean,"布尔参数格式错误："+field);
   require(n.name!=null&&n.name.length()<=200,"节点名称过长");
-   require(!n.opts.containsKey("udp")||yes(n,"udp"),"Little 首版不支持显式 udp=false，请使用可转发 UDP/DNS 的节点");
+   require(!n.opts.containsKey("udp")||yes(n,"udp"),"Little 不支持显式 udp=false，请使用可转发 UDP/DNS 的节点");
   Map<String,Object> base=obj("address",n.server,"port",n.port);
   String proto=type.equals("ss")?"shadowsocks":type.equals("socks5")?"socks":type;
   if(type.equals("ss")){

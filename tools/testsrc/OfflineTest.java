@@ -8,7 +8,7 @@ public final class OfflineTest {
  static void check(boolean b,String msg){checks++;if(!b)throw new AssertionError(msg);}
  static Node node(String uri){return Importer.parse(uri).nodes.get(0);}
  static void good(String uri){Node n=node(uri);check(LeafConfig.reason(n).isEmpty(),"should support "+n.type+": "+LeafConfig.reason(n));check(Json.parseObject(LeafConfig.build(n,5,"1.1.1.1",true)).containsKey("outbounds"),"config JSON");}
- static void bad(String uri){Node n=node(uri);check(!LeafConfig.reason(n).isEmpty(),"must reject incompatible URI");}
+ static void bad(String uri){Node n=node(uri);check(!LeafConfig.reason(n).isEmpty(),"must reject incompatible synthetic URI: "+uri);}
  static void invalid(String raw){try{Importer.parse(raw);throw new AssertionError("should reject invalid subscription");}catch(IllegalArgumentException expected){checks++;}}
  public static void main(String[] args)throws Exception{
   String ss="ss://YWVzLTEyOC1nY206dGVzdA@example.org:443#SS";
@@ -19,7 +19,7 @@ public final class OfflineTest {
   check(Importer.parse("ql://\n"+ss+"\n"+vmUri).nodes.size()==2,"ql import");
   String yaml="proxies:\n - {name: SS, type: ss, server: example.org, port: 443, cipher: aes-128-gcm, password: test}\n - {name: HY, type: hysteria2, server: example.org, port: 443, password: test}\n";
   Importer.Result r=Importer.parse(yaml);check(r.nodes.size()==2&&r.supported()==1,"mixed compatibility");
-  bad("vless://"+UUID+"@example.org:443?security=reality&pbk=test");bad("vless://"+UUID+"@example.org:443?security=tls&flow=xtls-rprx-vision");bad("vless://"+UUID+"@example.org:443?security=tls");bad("trojan://test@example.org:443?type=grpc");bad("trojan://test@example.org:443?allowInsecure=1");bad("ss://YWVzLTEyOC1nY206dGVzdA@example.org:443?plugin=unknown");
+  bad("vless://"+UUID+"@example.org:443?security=reality&pbk=test");bad("vless://"+UUID+"@example.org:443?security=tls&flow=xtls-rprx-vision");good("vless://"+UUID+"@example.org:443?security=tls");bad("trojan://test@example.org:443?type=grpc");bad("trojan://test@example.org:443?allowInsecure=1");bad("ss://YWVzLTEyOC1nY206dGVzdA@example.org:443?plugin=unknown");
   bad("trojan://test@example.org:443?fp=chrome");bad("trojan://test@example.org:443?type=xhttp");
   invalid("proxies: !!java.lang.ProcessBuilder [evil]");invalid("proxies: []\nproxies: []\n");invalid("not a subscription");
   Node n=r.nodes.get(0);String key=LeafConfig.key(n);n.opts.put("password","changed");check(!key.equals(LeafConfig.key(n)),"credentials part of identity");n.opts.put("new-unknown-option",true);check(!LeafConfig.reason(n).isEmpty(),"unknown fields fail closed");
@@ -41,6 +41,19 @@ public final class OfflineTest {
   Node udp=node(ss);udp.opts.put("udp",false);check(!LeafConfig.reason(udp).isEmpty(),"explicit UDP disabled rejected");
   Node stls=node("socks5://u:p@example.org:1080");stls.opts.put("tls",true);check(!LeafConfig.reason(stls).isEmpty(),"SOCKS TLS cannot silently bypass encryption on UDP");
   if(args.length>0)Files.write(Paths.get(args[0]).resolve("config-tun-syntax.json"),LeafConfig.build(node(ss),12345,"1.1.1.1",false).getBytes(StandardCharsets.UTF_8));
-  System.out.println("PASS "+checks+" offline assertions; no network/VPN used");
+  String vl="vless://"+UUID+"@example.org:443";
+   String vlws=vl+"?encryption=none&security=tls&type=ws&host=example.org&path=%2Fvless&sni=example.org&flow=";
+   good(vl+"?encryption=none&security=none&type=tcp");good(vlws);good(vl+"?type=ws&security=none&path=%2Fvless");
+   check(Data.json(LeafConfig.outbounds(node(vlws))).contains("\"actors\":[\"tls\",\"ws\",\"endpoint\"]"),"VLESS TLS/WS ordering");
+   check(Data.json(LeafConfig.outbounds(node(vl))).contains("\"protocol\":\"vless\""),"VLESS endpoint selected");
+   for(String q:Arrays.asList("flow=xtls-rprx-vision","security=reality&pbk=x","encryption=mlkem768x25519plus","encryption=","packetEncoding=xudp","packetEncoding=packetaddr","type=grpc","type=xhttp","type=h2","fp=chrome","security=tls&allowInsecure=1","security=xtls","flow=none"))bad(vl+"?"+q);
+   invalid(vl+"?security=reality&security=tls");bad(vl+"?security=tls&%66low=xtls-rprx-vision");
+   String vy="proxies:\n - {name: VLESS, type: vless, server: example.org, port: 443, uuid: "+UUID+", tls: true, encryption: none, flow: '', network: ws, ws-opts: {path: /vless, headers: {Host: example.org}}}\n";
+   Importer.Result vr=Importer.parse(vy);check(vr.nodes.size()==1&&vr.supported()==1,"Clash standard VLESS");
+   Node vn=node(vl);vn.opts.put("flow",true);check(!LeafConfig.reason(vn).isEmpty(),"flow type fails closed");
+   vn=node(vl);vn.opts.put("cipher","auto");check(!LeafConfig.reason(vn).isEmpty(),"VLESS cannot ignore cipher");
+   vn=node(vl);vn.opts.put("encryption","bad");check(!LeafConfig.reason(vn).isEmpty(),"Clash VLESS encryption rejected");
+   if(args.length>0){Path dir=Paths.get(args[0]);int i=0;for(String uri:Arrays.asList(vl,vl+"?security=tls",vl+"?type=ws&path=%2Fvless",vlws))Files.write(dir.resolve("config-vless-"+(i++)+".json"),LeafConfig.build(node(uri),-1,"1.1.1.1",true).getBytes(StandardCharsets.UTF_8));}
+   System.out.println("PASS "+checks+" offline assertions; no network/VPN used");
  }
 }

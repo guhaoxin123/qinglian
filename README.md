@@ -1,8 +1,8 @@
-# 轻连 Little 1.0
+# 轻连 Little 1.1
 
 面向小体积的独立精简版：**包名 `io.ql.little`，仅 arm64-v8a，最低 Android 7 / API 24、4 KiB 内存页设备**。应用内置 Leaf 原生核心，无需首次运行下载核心。APK 目标不超过 10,000,000 字节。
 
-> 首版为预发布。只完成离线解析、构建、签名与原生库 ABI 检查，**没有安装/界面实测，没有启动 VPN 或做真实联网验证**。界面“隧道运行中”只表示内核运行，不代表互联网已连通。
+> 本版仍为预发布。完成 VLESS 合成协议测试、离线解析、构建、签名与原生库 ABI 检查，**没有安装/界面实测，没有启动 VPN 或做真实联网验证**。界面“隧道运行中”只表示内核运行，不代表互联网已连通。
 
 ## 保留功能
 
@@ -13,16 +13,17 @@
 - 用户手动连接/断开、前台通知、可配置 IPv4 DNS、局域网直连开关。
 - 私有目录原子保存；独立数据和独立发行通道，不读取/迁移轻连完整版数据。
 
-## 首版协议范围
+## 协议范围
 
 | 协议 | 支持范围 |
 |---|---|
 | Shadowsocks | aes-128-gcm、aes-256-gcm、chacha20-ietf-poly1305；不含插件/2022 |
 | VMess | AEAD / alterId=0；aes-128-gcm、chacha20-poly1305；auto 选择 aes-128-gcm；TCP、TLS、WS、TLS+WS |
+| VLESS | 标准 v0、无 flow；encryption=none；TCP、TLS、WS、TLS+WS；标准 UDP-over-stream（非 XUDP） |
 | Trojan | TLS 或 TLS+WS，必须校验证书 |
 | SOCKS5 | 原生 TCP/UDP，允许用户名密码；不支持 TLS/WS 链 |
 
-UDP/DNS 需节点支持；显式 udp=false 的配置会被拒绝。**VLESS 暂禁用**：Leaf 0.14.2 的 VLESS TCP 实现固定发送 Vision 扩展，不能视为普通 VLESS 兼容实现。HY2、TUIC、WireGuard、SSR、Reality、Vision、gRPC/H2/XHTTP、SS 插件、SS2022、自定义 TLS 指纹/证书和跳过证书校验均不支持。未知参数按不兼容处理，不静默降级。
+UDP/DNS 需节点支持；显式 udp=false 的配置会被拒绝。**VLESS 已加入**：修订内核改用标准无 flow 请求/响应帧，支持普通 UDP-over-stream；Reality、Vision、XUDP、VLESS 新加密扩展不支持。裸 TCP/WS 不加密，需保密时使用 TLS/WSS。HY2、TUIC、WireGuard、SSR、Reality、Vision、gRPC/H2/XHTTP、SS 插件、SS2022、自定义 TLS 指纹/证书和跳过证书校验均不支持。未知参数按不兼容处理，不静默降级。
 
 Clash **只导入 proxies 节点**，不执行规则、代理组、providers、脚本或远程内核配置。Surfboard、Age 加密订阅暂不支持。
 
@@ -38,8 +39,8 @@ Clash **只导入 proxies 节点**，不执行规则、代理组、providers、�
 
 ## 下载、源码与构建
 
-- [Little 1.0 预发布](https://github.com/guhaoxin123/qinglian/releases/tag/little-v1.0)
+- [Little 1.1 预发布](https://github.com/guhaoxin123/qinglian/releases/tag/little-v1.1)
 - [little 分支](https://github.com/guhaoxin123/qinglian/tree/little)
-- [构建与依赖](BUILD.md)、[版本说明](RELEASE-1.0.md)、[许可及来源](third_party/README.md)
+- [构建与依赖](BUILD.md)、[版本说明](RELEASE-1.1.md)、[许可及来源](third_party/README.md)
 
 Little 发布使用 little-v* 标签和 qinglian-little_* 资产名，标记 prerelease / make_latest=false，**不占用完整版 /releases/latest**。每次正式发布 Little 改动时，同步提交对应源码及 APK/源码压缩包；已发布版本不原地换包。

@@ -3,3 +3,6 @@ build-*/
 *.keystore
 *.idsig
 .ghtok
+core-build/
+native-output/
+native/tests/target/
