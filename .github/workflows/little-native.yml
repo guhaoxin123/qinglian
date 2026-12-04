@@ -1,0 +1,75 @@
+name: Little native VLESS core
+on:
+  workflow_dispatch:
+  push:
+    branches: [little]
+    paths:
+      - '.github/workflows/little-native.yml'
+      - 'native/apply-core.py'
+      - 'native/overrides/**'
+      - 'native/tests/src/**'
+      - 'native/tests/Cargo.toml'
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.ref == 'refs/heads/little'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RUST_VERSION: '1.94.0'
+      NDK_VERSION: '27.2.12479018'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Prepare pinned toolchains and verified source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p native-output core-build
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang libclang-dev pkg-config make
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target aarch64-linux-android
+          rustup default "$RUST_VERSION"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
+          echo 'f59a9997bca4c600e88733f5f7beb70ab286efecc094dfe14bf793854fcb6a12  third_party/leaf-0.14.2-source.tar.gz' | sha256sum -c -
+          tar -xzf third_party/leaf-0.14.2-source.tar.gz -C core-build --strip-components=1
+          python3 native/apply-core.py core-build
+          { rustc -Vv; cargo -V; printf 'source_commit=%s\n' "$GITHUB_SHA"; printf 'ndk_version=%s\n' "$NDK_VERSION"; } > native-output/toolchain.txt
+      - name: Synthetic VLESS framing tests (no network or VPN)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f native/tests/Cargo.lock ]; then cargo generate-lockfile --manifest-path native/tests/Cargo.toml; fi
+          cargo test --locked --manifest-path native/tests/Cargo.toml 2>&1 | tee native-output/codec-tests.log
+          cp native/tests/Cargo.lock native-output/codec-Cargo.lock
+      - name: Build minimal arm64 Android cdylib
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export TOOLS="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
+          export CC_aarch64_linux_android="$TOOLS/bin/aarch64-linux-android24-clang"
+          export AR_aarch64_linux_android="$TOOLS/bin/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
+          export BINDGEN_EXTRA_CLANG_ARGS="--target=aarch64-linux-android24 --sysroot=$TOOLS/sysroot"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS='-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384'
+          if [ ! -f core-build/Cargo.lock ]; then cargo generate-lockfile --manifest-path core-build/Cargo.toml; fi
+          cp core-build/Cargo.lock native-output/Cargo.lock
+          cargo build --locked --manifest-path core-build/Cargo.toml -p leaf-ffi --no-default-features --features little --release --target aarch64-linux-android 2>&1 | tee native-output/build.log
+          cp core-build/target/aarch64-linux-android/release/libleaf.so native-output/libleaf.so
+          "$TOOLS/bin/llvm-readelf" -h -l -d native-output/libleaf.so > native-output/elf.txt
+          "$TOOLS/bin/llvm-nm" -D --defined-only native-output/libleaf.so > native-output/symbols.txt
+          sha256sum native-output/libleaf.so native-output/Cargo.lock native-output/codec-Cargo.lock > native-output/SHA256SUMS
+          cargo tree --locked --manifest-path core-build/Cargo.toml -p leaf-ffi --no-default-features --features little --target aarch64-linux-android > native-output/dependencies.txt
+          test "$(stat -c%s native-output/libleaf.so)" -lt 25000000
+      - name: Preserve build and protocol evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: little-native-arm64
+          path: native-output/
+          if-no-files-found: error
+          retention-days: 30
