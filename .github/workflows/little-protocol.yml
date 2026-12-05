@@ -1,4 +1,4 @@
-name: Little minimal protocol trial
+name: Little protocol core and offline tests
 on:
   workflow_dispatch:
   push:
@@ -37,12 +37,13 @@ jobs:
           cp protocol-build/little-stage.json protocol-output/
           go version | tee protocol-output/toolchain.txt
           printf 'source_commit=%s\nndk_version=%s\n' "$GITHUB_SHA" "$NDK_VERSION" >> protocol-output/toolchain.txt
-      - name: Synthetic configuration tests without proxy connections
+      - name: Synthetic loopback protocol tests (no real nodes)
         shell: bash
         working-directory: protocol-build
         run: |
           set -euo pipefail
-          go test -mod=readonly ./littlebridge -count=1 -timeout=120s -v 2>&1 | tee ../protocol-output/tests.log
+          go test -mod=readonly ./littlebridge -count=1 -timeout=180s -v 2>&1 | tee ../protocol-output/tests.log
+          go test -mod=readonly -race ./littlebridge -count=1 -timeout=180s -v 2>&1 | tee ../protocol-output/race-tests.log
       - name: Build Android arm64 shared protocol library
         shell: bash
         working-directory: protocol-build
@@ -59,6 +60,7 @@ jobs:
           go version -m ../protocol-output/libprotocol.so > ../protocol-output/modules.txt
           go list -mod=readonly -deps ./littlebridge > ../protocol-output/packages.txt
           cp go.mod go.sum ../protocol-output/
+          python3 ../native/protocol/collect-sources.py . ../protocol-output
           python3 - <<'PY'
           import hashlib,json,pathlib,zlib
           p=pathlib.Path('../protocol-output/libprotocol.so'); b=p.read_bytes()

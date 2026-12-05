@@ -15,13 +15,18 @@ including corresponding source; earlier Little release assets are unchanged.
 
 Supported trial constructors: VLESS (MLKEM768/X25519, TLS/uTLS, WS/gRPC/H2),
 TUIC v5, Hysteria2. Standard existing protocols continue through Leaf.
-All TLS verifies certificates. Skip-cert-verify, TUIC disable-SNI, unknown
-configuration fields, Reality, external certificate/key files and plugins are
-rejected. The supplied insecure TUIC settings are intentionally incompatible.
+TLS verifies certificates by default. Only the saved, explicit app permission
+AllowInsecure permits a node's requested SkipCertVerify or TUIC DisableSNI.
+Permission alone never disables verification; DisableSNI is TUIC-only and is
+recognized as a verification bypass. HTTPS subscription checks and APK signatures
+are unaffected. Unknown fields, Reality, external keys/files and plugins fail closed.
 
-The CI only builds and tests synthetic example.org configurations; it does not
-connect to real nodes or start a VPN. Compile success is NOT connectivity proof.
-Current runtime/UDP handling is a prototype pending further offline review.
+CI uses synthetic configs and loopback TCP/UDP/TLS tests, including race detection,
+AEAD auth/replay, bounded queues and stop/restart. It never contacts real nodes
+or starts a VPN. Passing tests are NOT proof that a subscription server is online.
+UDP uses authenticated per-source+destination flows with bounded nonblocking
+queues, deadlines and cancellation. Unauthenticated datagrams cannot allocate
+outbound flows. The local replay window retains the latest 4096 valid salts.
 No credentials, user subscriptions, signing keys or tokens belong in CI.
 Final APK hard ceiling: 15,000,000 bytes. Chinese and English UI are required.
 APK signing certificate continuity is required before any release is uploaded.
