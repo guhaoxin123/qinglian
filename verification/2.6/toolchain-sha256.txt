@@ -1,0 +1,8 @@
+4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  /data/local/tmp/tc/android.jar
+6d68696ee55e5f6946e3aab9cf1fc4cdd2e44a841ca78f2189943d542cb638e2  /data/local/tmp/tc/aapt2
+a26ee56252adcff6752c379ae255a0ad538ebec60189e078ec6855487107637d  /data/local/tmp/tc/d8.jar
+2defad215d7ff52968a409cde528cdaef7918b115e276b8e3378ca7a178e4180  /data/local/tmp/tc/apksigner.jar
+419a520761e780e9e5d7370b1654303071a7fb068b6e378ca67175325148a4c5  /sdcard/llb/libs/arm64-v8a/libbridge.so
+4397241b4bd20a8e579bfb41d21107857e12985f6a01ca0c2a5f83380d1270b4  /sdcard/llb/libs/arm64-v8a/libc++_shared.so
+ec2bfe0c55e424c0a9b1dda50fe0f21350d0493b9d25160ce1b8a88a1c41795f  /sdcard/llb/libs/arm64-v8a/libclash.so
+7ba28feff9953dbb0bed61c29e433d9e47f38bb35f038d696512896a8144c317  /sdcard/llb/libs/arm64-v8a/liblkengine.so

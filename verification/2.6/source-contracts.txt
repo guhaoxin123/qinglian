@@ -1,0 +1,3 @@
+AuditTunContract: 118 checks passed; no VPN/native code executed
+AuditAeroContract: 39 source wiring checks passed; no app/VPN launched
+AuditOverrideContract: 33 source checks passed; no app, JNI or VPN executed

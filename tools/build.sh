@@ -31,7 +31,7 @@ mkdir "$OUT/compiler-stubs"
 find "$SRC/java" "$OUT/gen" -name '*.java' ! -path '*/net/daniellehmann/*' > "$OUT/sources.txt"
 $J/javac -encoding UTF-8 -source 8 -target 8 -nowarn \
   -bootclasspath "$OUT/compiler-stubs:$TC/android.jar" -cp "$OUT/bc-android.jar" -d $OUT/classes @$OUT/sources.txt
-for c in io/ghx/vpn/MainActivity io/ghx/vpn/NodesActivity io/ghx/vpn/SubsActivity io/ghx/vpn/svc/TunnelService; do
+for c in io/ghx/vpn/MainActivity io/ghx/vpn/SpeedWebActivity io/ghx/vpn/net/SpeedWebPolicy io/ghx/vpn/NodesActivity io/ghx/vpn/SubsActivity io/ghx/vpn/svc/TunnelService; do
   test -f "$OUT/classes/$c.class" || { echo "缺少必要 class: $c"; exit 1; }
 done
 
@@ -53,12 +53,15 @@ $J/java -cp $P/tools ZipPack $OUT/apk $OUT/unsigned.apk
 
 echo "[6/6] 签名"
 # Never silently generate a replacement key: startup is pinned to the original certificate.
-if [ ! -f $TC/litlink.jks ]; then
+KEYSTORE=${KEYSTORE:-$TC/litlink.jks}
+if [ ! -f "$KEYSTORE" ]; then
   echo "缺少原签名密钥，停止构建（不会生成新密钥）" >&2
   exit 1
 fi
-$J/java -jar $TC/apksigner.jar sign --ks $TC/litlink.jks --ks-type JKS --ks-pass pass:litlink123 \
-  --key-pass pass:litlink123 --out $OUT/LitLink.apk $OUT/unsigned.apk
+: "${KEYSTORE_PASSWORD:?Set the original keystore password in the environment}"
+export KEYSTORE_PASSWORD
+$J/java -jar $TC/apksigner.jar sign --ks "$KEYSTORE" --ks-type JKS --ks-pass env:KEYSTORE_PASSWORD \
+  --key-pass env:KEYSTORE_PASSWORD --out $OUT/LitLink.apk $OUT/unsigned.apk
 $J/java -jar $TC/apksigner.jar verify --verbose $OUT/LitLink.apk
 CERTS=$($J/java -jar $TC/apksigner.jar verify --print-certs $OUT/LitLink.apk)
 printf '%s\n' "$CERTS"

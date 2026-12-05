@@ -1,0 +1,1 @@
+package android.webkit;public class WebChromeClient {public static class FileChooserParams{}public void onPermissionRequest(PermissionRequest p){}public void onGeolocationPermissionsShowPrompt(String o,GeolocationPermissions.Callback c){}public boolean onShowFileChooser(WebView v,ValueCallback<android.net.Uri[]> c,FileChooserParams p){return false;}}

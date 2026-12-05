@@ -18,7 +18,9 @@ check(session.includes('snapshot.sessionMap(internal)')&&session.includes('conte
 check(session.indexOf('prepareOverrides(snapshot)')<session.indexOf('Bridge.INSTANCE.nativeLoad('),'overrides before native load');
 check(session.indexOf('active = new RunningConfig')>session.indexOf('if (err[0] != null)'),'active state published only after load success');
 check(!main.includes('prefs.mixedPort()'),'probes never use pending port preferences');
-check((main.match(/if \(port < 0\)/g)||[]).length===2,'both network and speed tests reject unavailable proxy');
+check((main.match(/if \(port < 0\)/g)||[]).length===1,'native network check still rejects unavailable proxy');
+check(!main.includes('SpeedTest.run(')&&main.includes('SpeedWebActivity.class'),'speed button uses webpage rather than native proxy benchmark');
+check(main.includes('本页不强制经过当前节点')&&main.includes('system IKEv2'),'web route limitations disclosed rather than called node speed');
 check(main.includes('Session.localProbePort()')&&main.includes('模式已被覆写'),'mode conflicts and active probe state visible');
 check(session.includes('!hasAuthentication(base)'),'unknown source authentication disables probes conservatively');
 check(dns.includes('TRANSPORT_VPN')&&dns.includes('nativeNotifyDnsChanged'),'system DNS excludes VPN networks and updates core');

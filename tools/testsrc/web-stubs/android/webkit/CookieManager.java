@@ -1,0 +1,1 @@
+package android.webkit;public class CookieManager{public static boolean thirdParty=true;private static final CookieManager C=new CookieManager();public static CookieManager getInstance(){return C;}public void setAcceptThirdPartyCookies(WebView v,boolean b){thirdParty=b;}}

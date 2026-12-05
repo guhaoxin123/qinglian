@@ -1,0 +1,1 @@
+package android.webkit;public class WebResourceResponse {public final int status;public WebResourceResponse(String t,String e,int s,String r,java.util.Map<String,String> h,java.io.InputStream i){status=s;}public int getStatusCode(){return status;}}

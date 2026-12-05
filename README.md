@@ -4,7 +4,9 @@
 
 > 由 DSH 编写
 
-## 当前版本：2.5
+## 当前版本：2.6
+
+- **应用内 Cloudflare 测速**：首页「Cloudflare 测速」→「开始」，确认后打开官方网页。不再运行旧原生测速；离开页面即关闭，返回不自动恢复。可能消耗大量流量，Cloudflare 接收连接 IP/测量数据。此页不强制经过选中节点，请核对网页出口 IP。
 
 - **应用壁纸透明，不模糊**：设置 → 外观 → Aero 与自定义壁纸。透明度 0–100%，默认 35%；0% 显示图片，100% 只保留应用主题底色。只改变壁纸图片，不改变系统壁纸、原图或文字/按钮透明度。Aero 卡片采用半透明底色与细边高光，不采样或模糊背景。
 - **短动效**：有限的入场、按压和内容变化动画；可关闭，尊重系统关闭动画和省电模式，不延迟业务点击。
@@ -13,7 +15,7 @@
 - **IKEv2/IPsec PSK 与用户名/密码**：设置中独立入口，使用 Android 公共 `VpnManager` 接口。先保存，再手动确认连接和系统授权；保存、退出、取消授权不会连接。与首页代理 VPN 互斥。**L2TP/IPsec 尚未实现，不能连接。**
 - **原功能保留**：34 项覆写、订阅与节点选择、统计、ql 转换、分应用绕过、更新、日志、原签名校验和所有导入入口。
 
-[2.5 发行与验证范围](RELEASE-2.5.md) · [透明壁纸与动效设计](AERO-DESIGN.md) · [依赖、许可与构建](BUILD-DEPENDENCIES.md)
+[2.6 发行与验证范围](RELEASE-2.6.md) · [透明壁纸与动效设计](AERO-DESIGN.md) · [依赖、许可与构建](BUILD-DEPENDENCIES.md)
 
 ## IKEv2 使用边界
 
@@ -50,20 +52,20 @@ sh tools/test-offline.sh
 node tools/testsrc/AuditTunContract.js
 node tools/testsrc/AuditAeroContract.js
 node tools/testsrc/AuditOverrideContract.js
-sh tools/build.sh
+KEYSTORE_PASSWORD='<原密钥口令，仅本机输入>' sh tools/build.sh
 ```
 
 JVM 测试只使用合成数据、假网络和必要的 Android 测试替身。独立 `io.ghx.vpn.uitest` 包不申请 INTERNET、不带原生库、不声明 VPN 服务，表单测试不调用真实 provision/start/stop。测试替身和编译期 LambdaMetafactory 占位类不得进入正式 APK；正式包校验扫描全部 DEX。
 
-本轮通过 IKEv2 后端 151 项、连接互斥 219 项、设备隔离 IKEv2 77 项、透明效果 83 项、壁纸导入 30 项（包括慢提供器取消）、订阅/分钟弹窗 37 项、覆写编辑弹窗 47 项，以及其余离线回归与合成布局检查。详见发行说明。旋转、多窗口、全部导航、真实动画流畅度、旧 Android 设备兼容性和连接态端到端测试未完成。
+2.6 重跑全部离线回归，并通过新增 261 项 Cloudflare 网页策略/Activity JVM 替身测试。仅抓取官网 HTML，没有安装 APK 或运行真实 WebView/测速/VPN。2.5 历史设备 UI 测试见旧发行说明，未在本轮重跑；不能以模拟 API 测试宣称实机兼容。
 
 构建缺少原签名密钥即停止，不生成替代密钥。应用仅包含公开证书指纹；测试夹具只包含公开证书和公开的合成加密测试数据，没有生产私钥或用户配置。客户端签名检查不是不可破解的防篡改机制。
 
 ## 下载
 
-[2.5 发行版](https://github.com/guhaoxin123/qinglian/releases/tag/v2.5)：
-- `qinglian_2.5.apk`
-- `qinglian_2.5-source.tgz`
+[2.6 发行版](https://github.com/guhaoxin123/qinglian/releases/tag/v2.6)：
+- `qinglian_2.6.apk`
+- `qinglian_2.6-source.tgz`
 
 使用原签名覆盖升级，不需卸载或清理数据。历史说明保留于 `RELEASE-*.md`。
 

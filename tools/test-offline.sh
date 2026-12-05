@@ -85,3 +85,10 @@ mkdir "$PROTO"
   "$P"/tools/testsrc/AuditProtocolBackend.java
 "$J/java" -Djava.io.tmpdir="$OUT" -cp "$PROTO:$TC/android.jar" AuditProtocolBackend
 printf '\nOffline JVM tests passed. Source-string checks: run node tools/testsrc/AuditTunContract.js separately.\n'
+
+# Real Cloudflare Activity/policy under inert JVM Android/WebView doubles; no renderer/network.
+WEB="$OUT/web"
+mkdir -p "$WEB"
+find "$P/tools/testsrc/web-stubs" -name '*.java' > "$WEB/sources.txt"
+"$J/javac" -encoding UTF-8 -source 8 -target 8 -nowarn -d "$WEB" @"$WEB/sources.txt" "$SRC/io/ghx/vpn/SpeedWebActivity.java" "$SRC/io/ghx/vpn/net/SpeedWebPolicy.java" "$P/tools/testsrc/AuditSpeedWeb.java"
+"$J/java" -Djava.io.tmpdir="$OUT" -cp "$WEB" io.ghx.vpn.AuditSpeedWeb

@@ -1,0 +1,1 @@
+package android.webkit;public class ServiceWorkerWebSettings{public boolean files,content,blocked;public void setAllowFileAccess(boolean b){files=b;}public void setAllowContentAccess(boolean b){content=b;}public void setBlockNetworkLoads(boolean b){blocked=b;}public void setCacheMode(int n){}}

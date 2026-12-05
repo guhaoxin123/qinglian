@@ -53,7 +53,7 @@ JarForAndroid 仅提取 BC 根目录 Java 8 class（4584 个），排除 META-IN
 
 ```sh
 sh tools/test-offline.sh
-sh tools/build.sh
+KEYSTORE_PASSWORD='<原密钥口令，仅本机输入>' sh tools/build.sh
 ```
 
 有 Node 的环境另运行（只查源码，不启动应用）：
@@ -88,14 +88,20 @@ liblkengine.so    7ba28feff9953dbb0bed61c29e433d9e47f38bb35f038d696512896a8144c3
 使用新源码目录，避免覆盖已有 uitest-build：
 
 ```sh
-AUDIT_MANIFEST="$PWD/tools/uitest/AndroidManifest-ikev2.xml" sh tools/uitest/build.sh
+KEYSTORE_PASSWORD='<原密钥口令，仅本机输入>' AUDIT_MANIFEST="$PWD/tools/uitest/AndroidManifest-ikev2.xml" sh tools/uitest/build.sh
 pm install -r "$PWD/uitest-build/ui-audit.apk"
 am instrument -w -e suite dialogs io.ghx.vpn.uitest/io.ghx.vpn.uitest.Ikev2Audit
 am instrument -w -e suite dialogs io.ghx.vpn.uitest/io.ghx.vpn.uitest.RenderAudit
 ```
 
-RenderAudit 其它 suite：effects、wallpaper、phone、tablet、scaled、subscriptions、crypto、overrides。只在独立测试包中创建合成数据；没有 INTERNET 权限、原生库或 VPN 服务。IKE 表单检查不调用真实 provision/start/stop。设备本轮为 API 31；JVM 对 API 24/29/30/32/33/35 的分支模拟不等于那些设备上的运行测试。
+RenderAudit 其它 suite：effects、wallpaper、phone、tablet、scaled、subscriptions、crypto、overrides。只在独立测试包中创建合成数据；没有 INTERNET 权限、原生库或 VPN 服务。IKE 表单检查不调用真实 provision/start/stop。上述设备 UI 检查属于 2.5 历史验证（API 31），2.6 未重跑；JVM 的 API 分支模拟不等于那些设备上的运行测试。
 
 需检查 instrumentation 的文本是否 PASS，不能仅依赖 shell 返回码 0。弹窗测试要求设备解锁；锁屏超时不计通过。不要运行生产 SelfTest、MainActivity 生命周期或真实连接来替代隔离测试。
 
 测试数量和未验证范围见 RELEASE-2.5.md。
+
+## 2.6 增量
+
+只使用系统 WebView，不新增第三方 Java/native 依赖。新增 SpeedWebActivity / SpeedWebPolicy 和 261 项 JVM 替身测试（test-offline.sh 最后一组）；测试类在 tools/testsrc/web-stubs，绝不能打入生产包。Cloudflare 页面会变化，源码限制不是网络防火墙或流量配额。
+
+构建脚本通过 KEYSTORE（默认原路径）和 KEYSTORE_PASSWORD 环境变量签名；新源码不含口令，不生成替代密钥。app/tools 与最终构建输入逐文件核对；verification/2.6 收录本轮构建、签名、badging、工具链哈希、离线测试和静态契约输出。历史 2.5 设备 UI 检查不代表 2.6 已实测。详见 RELEASE-2.6.md。

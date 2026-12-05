@@ -24,7 +24,6 @@ import io.ghx.vpn.core.Session;
 import io.ghx.vpn.core.SubscriptionManager;
 import io.ghx.vpn.net.DnsCheck;
 import io.ghx.vpn.net.IpInfo;
-import io.ghx.vpn.net.SpeedTest;
 import io.ghx.vpn.sub.Node;
 import io.ghx.vpn.svc.TunnelService;
 import io.ghx.vpn.ui.Format;
@@ -59,7 +58,6 @@ public class MainActivity extends BaseActivity {
     private long proxyLease;
     private boolean ipBusy;
     private boolean stopped = true;
-    private SpeedTest.Cancellation speedCancellation;
     private static final long NETWORK_INTERVAL_MS = 10000L;
     private long networkEpoch;
     private String networkRoute;
@@ -83,7 +81,6 @@ public class MainActivity extends BaseActivity {
         ui.removeCallbacks(networkChanged);
         ui.removeCallbacks(tick);
         unregisterNetworkCallback();
-        if (speedCancellation != null) speedCancellation.cancel();
         super.onStop();
     }
 
@@ -156,7 +153,6 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         releaseProxyLease();
-        if (speedCancellation != null) speedCancellation.cancel();
         ui.removeCallbacks(tick);
         ui.removeCallbacksAndMessages(null);
         super.onDestroy();
@@ -353,7 +349,7 @@ public class MainActivity extends BaseActivity {
         // 测速
         LinearLayout speedCard = Ui.card(this);
         LinearLayout spHead = Ui.row(this);
-        spHead.addView(Ui.text(this, L10n.t(this, "速度测试", "Speed test"), 11f, Ui.TEXT_DIM),
+        spHead.addView(Ui.text(this, L10n.t(this, "Cloudflare 测速", "Cloudflare speed test"), 11f, Ui.TEXT_DIM),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView runSpeed = Ui.text(this, L10n.t(this, "开始", "Start"), 11f, Ui.ACCENT_TEXT);
         runSpeed.setPadding(Ui.dp(this, 8), 0, 0, 0);
@@ -366,7 +362,7 @@ public class MainActivity extends BaseActivity {
         spHead.addView(runSpeed);
         speedCard.addView(spHead);
 
-        speedView = Ui.text(this, L10n.t(this, "点「开始」完整测速（约 15 秒）", "Tap Start for a full speed test (about 15 seconds)"), 12f, Ui.TEXT_MID);
+        speedView = Ui.text(this, L10n.t(this, "在应用内打开官方测速网页；使用本应用网络，非当前节点测速，可能消耗较多流量。", "Open the official speed page in-app. Uses this app’s network, not the selected node; may use substantial data."), 12f, Ui.TEXT_MID);
         speedView.setLineSpacing(Ui.dp(this, 3), 1f);
         speedView.setPadding(0, Ui.dp(this, 10), 0, 0);
         speedCard.addView(speedView);
@@ -674,77 +670,16 @@ public class MainActivity extends BaseActivity {
 
     // ---------------- 测速 ----------------
 
-    /** 完整测速：跑满 15 秒，报告平均与峰值。 */
+    /** Explicit website consent; never invokes the old downloader or changes VPN state. */
     private void runSpeedTest() {
-        if (speedCancellation != null) {
-            Toast.makeText(this, L10n.t(this, "已有测速正在进行", "A speed test is already running"), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        final int port = TunnelService.isStarting() ? -1 : TunnelService.isRunning() ? Session.localProbePort() : 0;
-        if (port < 0) {
-            Toast.makeText(this, L10n.t(this, "当前代理配置不支持应用内测速；不会改用直连", "Current proxy configuration cannot be tested; direct fallback is disabled"), Toast.LENGTH_LONG).show();
-            return;
-        }
-        final SpeedTest.Cancellation cancellation = new SpeedTest.Cancellation();
-        speedCancellation = cancellation;
-        speedView.setText(L10n.t(this, "测速中… 最长15秒 / 下载体上限300MiB",
-                "Testing… Up to 15 seconds / 300 MiB download-body limit"));
-        speedView.setTextColor(Ui.TEXT_MID);
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                final SpeedTest r = SpeedTest.run(port, 15000, 300L * 1024 * 1024, new SpeedTest.Progress() {
-                    @Override
-                    public void onProgress(final double now, final double avg,
-                                           final long bytes, final long costMs) {
-                        ui.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (stopped || isDestroyed() || cancellation.isCancelled()) return;
-                                speedView.setText(String.format(java.util.Locale.US,
-                                        L10n.t(MainActivity.this, "%.1f Mbps  ·  平均 %.1f  ·  %s / %.0fs",
-                                                "%.1f Mbps  ·  Average %.1f  ·  %s / %.0fs"),
-                                        now, avg, Format.bytes(bytes), costMs / 1000.0));
-                                speedView.setTextColor(Ui.TEXT_MID);
-                            }
-                        });
-                    }
-                }, cancellation);
-                ui.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (speedCancellation == cancellation) speedCancellation = null;
-                        if (isDestroyed()) return;
-                        if (r.cancelled || cancellation.isCancelled()) {
-                            speedView.setText(L10n.t(MainActivity.this, "测速已取消", "Speed test cancelled"));
-                            return;
-                        }
-                        if (stopped) return;
-                        if (r.error != null) {
-                            speedView.setText(L10n.t(MainActivity.this, "测速失败：", "Speed test failed: ")
-                                    + L10n.message(MainActivity.this, r.error));
-                            speedView.setTextColor(Ui.ERR);
-                            return;
-                        }
-                        String head = String.format(java.util.Locale.US, "%.2f Mbps", r.mbpsAvg);
-                        String tail = String.format(java.util.Locale.US,
-                                L10n.t(MainActivity.this, "峰值 %.2f  ·  %s / %.1fs  ·  %d 线程",
-                                        "Peak %.2f  ·  %s / %.1fs  ·  %d threads"),
-                                r.mbpsPeak, Format.bytes(r.bytes), r.costMs / 1000.0, r.streams);
-                        if (r.source != null && r.source.length() > 0) {
-                            tail = tail + "\n" + r.source;
-                        }
-                        if (r.warning != null && r.warning.length() > 0) {
-                            tail += "\n" + L10n.t(MainActivity.this, "部分测速源失败，结果仅供参考",
-                                    "Some test sources failed; results are for reference only");
-                        }
-                        speedView.setText(head + "\n" + tail);
-                        speedView.setTextColor(r.mbpsAvg > 20 ? Ui.OK
-                                : r.mbpsAvg > 5 ? Ui.WARN : Ui.ERR);
-                    }
-                });
-            }
-        }, "speedtest").start();
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+            .setTitle(L10n.t(this, "打开 Cloudflare 测速", "Open Cloudflare Speed Test"))
+            .setMessage(L10n.t(this,
+                "将在应用内打开 https://speed.cloudflare.com。网页由 Cloudflare 提供，加载后可能开始测速并消耗大量流量（官网提示可达约 200 MB，本站流程由其控制）。Cloudflare 会接收连接 IP 和测量信息。轻连的代理 VPN 绕过应用自身；系统 IKEv2、其它 VPN 或系统代理可能改变出口。本页不强制经过当前节点，请以网页显示的出口 IP 为准。离开页面会停止并关闭网页，不自动恢复。",
+                "Opens https://speed.cloudflare.com inside the app. Cloudflare controls the page; loading may start tests and use substantial data (the site notes up to about 200 MB). Cloudflare receives the connection IP and measurements. This app bypasses its proxy VPN; system IKEv2, other VPNs or system proxies may affect routing. The page is not forced through the selected node; check its displayed IP. Leaving stops and closes the page; it will not restart automatically."))
+            .setNegativeButton(L10n.t(this, "取消", "Cancel"), null)
+            .setPositiveButton(L10n.t(this, "打开网页", "Open page"), (d,w) -> startActivity(new Intent(this, SpeedWebActivity.class))).show();
+        Ui.tintDialog(dialog);
     }
     // ---------------- 操作 ----------------
 
@@ -781,8 +716,7 @@ public class MainActivity extends BaseActivity {
 
     private void toggle() {
         if (TunnelService.isRunning() || TunnelService.isStarting()) {
-            if (speedCancellation != null) speedCancellation.cancel();
-            TunnelService.stop(this);
+                TunnelService.stop(this);
             ui.postDelayed(new Runnable() {
                 @Override
                 public void run() {

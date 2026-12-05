@@ -21,4 +21,6 @@ $J/java -cp "$TC/d8.jar" com.android.tools.r8.D8 --min-api 24 --lib "$TC/android
 cp "$OUT"/dex/classes*.dex "$OUT/apk/"
 $J/javac -nowarn -d "$OUT" "$P/tools/ZipPack.java"
 $J/java -cp "$OUT" ZipPack "$OUT/apk" "$OUT/unsigned.apk"
-$J/java -jar "$TC/apksigner.jar" sign --ks "$TC/litlink.jks" --ks-type JKS --ks-pass pass:litlink123 --key-pass pass:litlink123 --out "$OUT/ui-audit.apk" "$OUT/unsigned.apk"
+: "${KEYSTORE_PASSWORD:?Set the original keystore password in the environment}"
+export KEYSTORE_PASSWORD
+$J/java -jar "$TC/apksigner.jar" sign --ks "${KEYSTORE:-$TC/litlink.jks}" --ks-type JKS --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$OUT/ui-audit.apk" "$OUT/unsigned.apk"
