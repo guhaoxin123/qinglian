@@ -9,9 +9,9 @@ mkdir -p "$O/testclasses" "$O/testconfigs" "$O/testdex"
 CP=$O/classes:$P/third_party/jna-classes.jar:$P/third_party/snakeyaml-2.5.jar
 "$J/javac" -encoding UTF-8 -source 8 -target 8 -cp "$CP" -d "$O/testclasses" "$P/tools/testsrc/OfflineTest.java" "$P/tools/testsrc/NativeConfigTest.java"
 "$J/java" -cp "$O/testclasses:$CP" OfflineTest "$O/testconfigs"
-"$J/java" -cp "$O/testclasses:$CP" NativeConfigTest "$P/app/src/main/jniLibs/arm64-v8a" "$O/testconfigs"
+"$J/java" -cp "$O/testclasses:$CP" NativeConfigTest "$P/app/src/main/jniLibs/arm64-v8a" "$O/testconfigs" --require-protocol
 "$J/java" -cp "$O/tools" SourceList .class "$O/testclasses" > "$O/testclasses.txt"
 "$J/java" -cp "$TC/d8.jar" com.android.tools.r8.D8 --min-api 24 --lib "$TC/android.jar" --classpath "$O/classes" --classpath "$P/third_party/jna-classes.jar" --classpath "$P/third_party/snakeyaml-2.5.jar" --output "$O/testdex" @"$O/testclasses.txt"
 # Execute DEX under Android ART in a standalone shell process: no APK install, Activity or VPN.
 CLASSPATH="$O/testdex/classes.dex:$O/dex/classes.dex" /system/bin/app_process /system/bin OfflineTest "$O/testconfigs"
-CLASSPATH="$O/testdex/classes.dex:$O/dex/classes.dex" /system/bin/app_process /system/bin NativeConfigTest "$P/app/src/main/jniLibs/arm64-v8a" "$O/testconfigs"
+CLASSPATH="$O/testdex/classes.dex:$O/dex/classes.dex" /system/bin/app_process /system/bin NativeConfigTest "$P/app/src/main/jniLibs/arm64-v8a" "$O/testconfigs" --require-protocol

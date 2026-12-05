@@ -1,0 +1,47 @@
+[
+  {
+    "path": "adapter/outbound/base.go",
+    "sha256": "3fa3ca60847a87c524e300e182ef54d8bd8a8e0c949ff0aae784412704604bb0"
+  },
+  {
+    "path": "adapter/outbound/util.go",
+    "sha256": "c42807c260a16bacc2cce5d9a1195cb38f76d8b6791a7c5c5c4fd9bfbf0a7d4b"
+  },
+  {
+    "path": "adapter/outbound/vless.go",
+    "sha256": "d9d0fecdf7adb3f21a3aadcc90c0afc50c30bb72b6d9e31cd9a87f981e9afcac"
+  },
+  {
+    "path": "adapter/outbound/tuic.go",
+    "sha256": "b7af8e96a0c39f028a780133a7f309f74d0fd3bf983b06755880d47165a5e193"
+  },
+  {
+    "path": "adapter/outbound/hysteria2.go",
+    "sha256": "cc75903a8a0b8e8c892b886a788bea2ab86fc375b8028c8e1e7ce9818267756b"
+  },
+  {
+    "path": "adapter/outbound/ech.go",
+    "sha256": "2195ae67683dc6a166a439cd0ceef06b83fc26d9187ba9268c1b26fbe9a5d620"
+  },
+  {
+    "path": "adapter/outbound/jls.go",
+    "sha256": "3bc0e1f4a6083cad5906a57f20f478f41e22b04b9b09ee042bbdddcc5fa3830c"
+  },
+  {
+    "path": "adapter/outbound/reality.go",
+    "sha256": "8775613296689e2360e3ff30c7dcb4b5ef795da30baedc162eabb49899a81948"
+  },
+  {
+    "path": "adapter/outbound/restls.go",
+    "sha256": "68d9ef2a26f679183aa6c0f16c5ccda676910c2a7a69bc2feca29fd6fdfe0d64"
+  },
+  {
+    "path": "adapter/outbound/shadowtls.go",
+    "sha256": "d1a02143daf3df2f9ab95637bae4c24d5300f9656e78741c1b5f561dc3797ee6"
+  },
+  {
+    "path": "adapter/outbound/vmess.go",
+    "sha256": "afbdbef8a2558dc702dbf26299a68e532052c0179ea85e501fdbcf6d07dd096f",
+    "extract": "HTTPOptions through WSOptions"
+  }
+]

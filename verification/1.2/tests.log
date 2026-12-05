@@ -1,0 +1,6 @@
+warning: [options] bootstrap class path not set in conjunction with -source 8
+1 warning
+PASS 538 offline assertions; no network/VPN/runtime used
+PASS native load + 10 Leaf parses + 8 protocol parses + 2 native strict-policy rejections + byte bool/uint16 ABI; NO VPN, NO runtime start
+PASS 538 offline assertions; no network/VPN/runtime used
+PASS native load + 10 Leaf parses + 8 protocol parses + 2 native strict-policy rejections + byte bool/uint16 ABI; NO VPN, NO runtime start

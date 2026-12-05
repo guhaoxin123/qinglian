@@ -1,0 +1,3 @@
+{"fixture":1,"ordinal":8,"protocol":"tuic","requestedInsecure":true,"https":"pass","udpDns":"pass"}
+{"fixture":2,"ordinal":8,"protocol":"tuic","requestedInsecure":true,"https":"pass","udpDns":"pass"}
+{"tested":2,"httpsPassed":2,"udpDnsPassed":2,"vpnStarted":false,"appStateChanged":false}

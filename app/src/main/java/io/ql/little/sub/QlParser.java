@@ -6,17 +6,15 @@ import java.util.List;
 /**
  * ql 显式包装解码和通用 URI 切分；使用本类拆分并不表示内容属于 ql 格式。
  *
- * <p>实际内容常常长这样：链接之间只隔一个空格、逗号、分号、竖线，甚至首尾直接相连，
- * 例如 {@code vmess://…trojan://…ss://…}。本类只负责把文本切成一条条链接，
- * 再交给 {@link V2rayUriParser} 既有的协议解析器，不新增协议、不联网，
- * 也不改变单条链接原本的解析结果。</p>
+ * <p>链接必须有明确的空白或引用边界；不猜测无分隔符拼接的链接，
+ * 也不把参数中的 URL 当作新节点。只切分并交给协议解析器，不联网。</p>
  */
 public final class QlParser {
 
     /** 支持的链接前缀，最长优先（ssr:// 必须先于 ss:// 判断）。 */
     private static final String[] SCHEMES = {
             "vmess://", "vless://", "trojan://", "hysteria2://", "hy2://",
-            "tuic://", "socks5://", "socks://", "ssr://", "ss://"
+            "tuic://", "socks5://", "socks://", "ssr://", "ss://", "https://", "http://"
     };
 
     /** 可选的 ql 自描述前缀，正文可以是明文混合，也可以再包一层 base64。 */
@@ -63,38 +61,56 @@ public final class QlParser {
         return wrapped;
     }
 
-    /** 切成若干条独立链接：任意分隔符都行，直接相连也能切开。 */
+    /**
+     * Split only at explicit presentation boundaries. A scheme in a URI parameter,
+     * path, credential or fragment is data, never another node. Delimiter-free
+     * concatenation is deliberately not guessed: it is inherently ambiguous.
+     */
     public static List<String> split(String text) {
         List<String> out = new ArrayList<String>();
         if (text == null) return out;
-        String t = expandEscapes(text);
-        int n = t.length();
-        int pos = 0;
-        while (pos < n) {
-            int start = -1;
-            String scheme = null;
-            for (int i = pos; i < n; i++) {
-                String s = schemeAt(t, i);
-                if (s != null) {
-                    start = i;
-                    scheme = s;
-                    break;
-                }
+        String t = text; // Never reinterpret literal escapes inside credentials or paths.
+        for (int i = 0; i < t.length(); i++) {
+            String scheme = schemeAt(t, i);
+            if (scheme == null || !boundary(t, i) || commentAt(t, i)) continue;
+            char close = i == 0 ? 0 : closing(t.charAt(i - 1));
+            int end = i + scheme.length();
+            for (; end < t.length(); end++) {
+                char c = t.charAt(end);
+                if (Character.isWhitespace(c) || (close != 0 && c == close)) break;
             }
-            if (start < 0) break;
-            int end = n;
-            for (int i = start + scheme.length(); i < n; i++) {
-                if (schemeAt(t, i) != null) {
-                    end = i;
-                    break;
-                }
-            }
-            String token = trimSeparators(t.substring(start, end));
-            if (token.length() > scheme.length() + 2) out.add(token);
-            pos = end;
+            // Do not strip punctuation from unquoted URI data (e.g. a fragment,
+            // WS path or password). Presentation separators need whitespace.
+            if (end > i + scheme.length() + 2) out.add(t.substring(i, end));
+            i = end;
         }
         return out;
     }
+
+    private static char closing(char c) {
+        if (c == '\"' || c == '\'' || c == '`') return c;
+        if (c == '(') return ')';
+        if (c == '{') return '}';
+        if (c == '<') return '>';
+        // Square brackets are legal IPv6 authority data, not URI delimiters.
+        return 0;
+    }
+
+    private static boolean boundary(String text, int at) {
+        if (at == 0) return true;
+        char c = text.charAt(at - 1);
+        // ',', ';' and '|' can legally be URI data and are not safe boundaries
+        // without whitespace. The usual ', URI' / '; URI' / '| URI' forms work.
+        return Character.isWhitespace(c) || c == '\"' || c == '\'' || c == '`'
+                || c == '(' || c == '[' || c == '{' || c == '<';
+    }
+
+    private static boolean commentAt(String text, int at) {
+        int line = text.lastIndexOf('\n', at - 1) + 1;
+        String prefix = text.substring(line, at).trim();
+        return prefix.startsWith("#") || prefix.startsWith(";") || prefix.startsWith("//");
+    }
+
 
     /** 这些链接里真正能解析成节点的条数（识别用，不做任何持久化）。 */
     public static int count(List<String> links) {
@@ -125,13 +141,6 @@ public final class QlParser {
         }
     }
 
-    /** JSON 里常见的转义分隔符先还原成真正的空白，便于统一切分。 */
-    private static String expandEscapes(String text) {
-        if (text.indexOf('\\') < 0) return text;
-        return text.replace("\\r\\n", "\n").replace("\\n", "\n")
-                .replace("\\r", "\n").replace("\\t", " ");
-    }
-
     private static String schemeAt(String t, int i) {
         for (int k = 0; k < SCHEMES.length; k++) {
             String s = SCHEMES[k];
@@ -140,41 +149,6 @@ public final class QlParser {
             }
         }
         return null;
-    }
-
-    private static String trimSeparators(String s) {
-        int b = 0;
-        int e = s.length();
-        while (b < e && isSeparator(s.charAt(b))) b++;
-        int squareBalance = 0;
-        for (int i = b; i < e; i++) {
-            if (s.charAt(i) == '[') squareBalance++;
-            else if (s.charAt(i) == ']') squareBalance--;
-        }
-        while (e > b && isSeparator(s.charAt(e - 1))) {
-            char last = s.charAt(e - 1);
-            // Keep a matched ']' (notably an IPv6 authority without an explicit port).
-            // Only unmatched surrounding brackets belong to the presentation wrapper.
-            if (last == ']' && squareBalance >= 0) break;
-            if (last == ']') squareBalance++;
-            else if (last == '[') squareBalance--;
-            e--;
-        }
-        return s.substring(b, e);
-    }
-
-    /** 分隔符只在首尾丢弃：= - _ / : ? & # % 不在其中；匹配的 ] 另行保留。 */
-    private static boolean isSeparator(char c) {
-        if (c <= ' ') return true;
-        switch (c) {
-            case ',': case ';': case '|': case '\\': case '"': case '\'':
-            case '`': case '(': case ')': case '[': case ']': case '{':
-            case '}': case '<': case '>': case '*':
-            case '\u3001': case '\u3002': case '\uFF0C': case '\uFF1B':
-                return true;
-            default:
-                return false;
-        }
     }
 
     private static boolean startsWith(String text, String prefix) {

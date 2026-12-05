@@ -1,0 +1,94 @@
+=== RUN   TestLoopbackTCP
+--- PASS: TestLoopbackTCP (0.00s)
+=== RUN   TestLoopbackUDPAuthenticationReplay
+--- PASS: TestLoopbackUDPAuthenticationReplay (0.16s)
+=== RUN   TestLimitsCancellationAndRestart
+--- PASS: TestLimitsCancellationAndRestart (0.00s)
+=== RUN   TestSyntheticConstructors
+--- PASS: TestSyntheticConstructors (0.05s)
+=== RUN   TestFailClosed
+=== RUN   TestFailClosed/SkipCertVerify/bool
+=== RUN   TestFailClosed/DisableSNI/bool
+=== RUN   TestFailClosed/skip-cert-verify/bool
+=== RUN   TestFailClosed/RealityOpts/map[string]string
+=== RUN   TestFailClosed/AllowInsecure/string
+=== RUN   TestFailClosed/Flow/string
+=== RUN   TestFailClosed/Encryption/string
+=== RUN   TestFailClosed/ClientFingerprint/string
+=== RUN   TestFailClosed/Network/string
+=== RUN   TestFailClosed/Port/int
+=== RUN   TestFailClosed/Port/int#01
+=== RUN   TestFailClosed/Port/string
+=== RUN   TestFailClosed/Port/float64
+=== RUN   TestFailClosed/Server/string
+=== RUN   TestFailClosed/Server/string#01
+=== RUN   TestFailClosed/Server/string#02
+=== RUN   TestFailClosed/Server/string#03
+=== RUN   TestFailClosed/WSPath/string
+=== RUN   TestFailClosed/WSPath/string#01
+=== RUN   TestFailClosed/WSPath/string#02
+=== RUN   TestFailClosed/WSPath/string#03
+=== RUN   TestFailClosed/WSPath/string#04
+=== RUN   TestFailClosed/WSHeaders/map[string]string
+=== RUN   TestFailClosed/WSHeaders/map[string]string#01
+=== RUN   TestFailClosed/WSHeaders/map[string]string#02
+=== RUN   TestFailClosed/WSHeaders/map[string]string#03
+=== RUN   TestFailClosed/WSHeaders/map[string]string#04
+=== RUN   TestFailClosed/WSHeaders/map[string]string#05
+=== RUN   TestFailClosed/ALPN/[]string
+=== RUN   TestFailClosed/ALPN/[]string#01
+=== RUN   TestFailClosed/ALPN/[]string#02
+=== RUN   TestFailClosed/ALPN/[]string#03
+=== RUN   TestFailClosed/ALPN/[]string#04
+=== RUN   TestFailClosed/UUID/string
+=== RUN   TestFailClosed/Password/string
+--- PASS: TestFailClosed (0.01s)
+    --- PASS: TestFailClosed/SkipCertVerify/bool (0.00s)
+    --- PASS: TestFailClosed/DisableSNI/bool (0.00s)
+    --- PASS: TestFailClosed/skip-cert-verify/bool (0.00s)
+    --- PASS: TestFailClosed/RealityOpts/map[string]string (0.00s)
+    --- PASS: TestFailClosed/AllowInsecure/string (0.00s)
+    --- PASS: TestFailClosed/Flow/string (0.00s)
+    --- PASS: TestFailClosed/Encryption/string (0.00s)
+    --- PASS: TestFailClosed/ClientFingerprint/string (0.00s)
+    --- PASS: TestFailClosed/Network/string (0.00s)
+    --- PASS: TestFailClosed/Port/int (0.00s)
+    --- PASS: TestFailClosed/Port/int#01 (0.00s)
+    --- PASS: TestFailClosed/Port/string (0.00s)
+    --- PASS: TestFailClosed/Port/float64 (0.00s)
+    --- PASS: TestFailClosed/Server/string (0.00s)
+    --- PASS: TestFailClosed/Server/string#01 (0.00s)
+    --- PASS: TestFailClosed/Server/string#02 (0.00s)
+    --- PASS: TestFailClosed/Server/string#03 (0.00s)
+    --- PASS: TestFailClosed/WSPath/string (0.00s)
+    --- PASS: TestFailClosed/WSPath/string#01 (0.00s)
+    --- PASS: TestFailClosed/WSPath/string#02 (0.00s)
+    --- PASS: TestFailClosed/WSPath/string#03 (0.00s)
+    --- PASS: TestFailClosed/WSPath/string#04 (0.00s)
+    --- PASS: TestFailClosed/WSHeaders/map[string]string (0.00s)
+    --- PASS: TestFailClosed/WSHeaders/map[string]string#01 (0.00s)
+    --- PASS: TestFailClosed/WSHeaders/map[string]string#02 (0.00s)
+    --- PASS: TestFailClosed/WSHeaders/map[string]string#03 (0.00s)
+    --- PASS: TestFailClosed/WSHeaders/map[string]string#04 (0.00s)
+    --- PASS: TestFailClosed/WSHeaders/map[string]string#05 (0.00s)
+    --- PASS: TestFailClosed/ALPN/[]string (0.00s)
+    --- PASS: TestFailClosed/ALPN/[]string#01 (0.00s)
+    --- PASS: TestFailClosed/ALPN/[]string#02 (0.00s)
+    --- PASS: TestFailClosed/ALPN/[]string#03 (0.00s)
+    --- PASS: TestFailClosed/ALPN/[]string#04 (0.00s)
+    --- PASS: TestFailClosed/UUID/string (0.00s)
+    --- PASS: TestFailClosed/Password/string (0.00s)
+=== RUN   TestExactKeysDuplicatesNullAndTypes
+--- PASS: TestExactKeysDuplicatesNullAndTypes (0.00s)
+=== RUN   TestInsecurePolicyAndConstructorDefense
+--- PASS: TestInsecurePolicyAndConstructorDefense (0.00s)
+=== RUN   TestALPNAndQUICSemantics
+--- PASS: TestALPNAndQUICSemantics (0.00s)
+=== RUN   TestConfigSizeAndCredentialBounds
+--- PASS: TestConfigSizeAndCredentialBounds (0.00s)
+=== RUN   TestLoopbackTLSRequiresRequestedOptIn
+2026/12/05 04:41:38 http: TLS handshake error from 127.0.0.1:39892: remote error: tls: bad certificate
+2026/12/05 04:41:38 http: TLS handshake error from 127.0.0.1:39894: remote error: tls: bad certificate
+--- PASS: TestLoopbackTLSRequiresRequestedOptIn (0.01s)
+PASS
+ok  	github.com/metacubex/mihomo/littlebridge	1.259s

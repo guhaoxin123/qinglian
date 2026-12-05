@@ -1,163 +1,135 @@
 package io.ql.little.sub;
 
-import java.io.UnsupportedEncodingException;
-import java.net.URLDecoder;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
 
-/** v2ray 系订阅：vmess:// vless:// trojan:// ss:// hysteria2:// */
+/** Node-only URI importer. Unknown or ambiguous options never become usable defaults. */
 public final class V2rayUriParser {
-
-    private V2rayUriParser() {
-    }
+    private V2rayUriParser() {}
 
     public static boolean looksLike(String line) {
-        String t = line.trim();
-        return t.startsWith("vmess://") || t.startsWith("vless://")
-                || t.startsWith("trojan://") || t.startsWith("ss://")
-                || t.startsWith("ssr://") || t.startsWith("hysteria2://")
-                || t.startsWith("hy2://") || t.startsWith("tuic://")
-                || t.startsWith("socks5://") || t.startsWith("socks://");
+        if (line == null) return false;
+        String t = line.trim().toLowerCase(Locale.ROOT);
+        for (String s : new String[]{"vmess", "vless", "trojan", "ss", "ssr", "hysteria2", "hy2", "tuic", "socks5", "socks"})
+            if (t.startsWith(s + "://")) return true;
+        return false;
     }
 
     public static List<Node> parse(String text) {
         List<Node> out = new ArrayList<Node>();
-        String[] lines = text.split("\\r?\\n");
-        for (int i = 0; i < lines.length; i++) {
-            String line = lines[i].trim();
-            if (line.length() == 0 || line.startsWith("#") || line.startsWith("//")) continue;
-            // 同一行的多条 URI 先拆开再解析；排版或协议种类不改变 v2ray 格式。
-            List<String> parts = QlParser.split(line);
-            if (parts.size() > 1) {
-                for (int j = 0; j < parts.size(); j++) {
-                    try {
-                        Node n = parseOne(parts.get(j));
-                        if (n != null) out.add(n);
-                    } catch (RuntimeException ignored) {
-                        // 单个节点解析失败不影响整体
-                    }
-                }
-                continue;
-            }
-            try {
-                Node n = parseOne(line);
-                if (n != null) out.add(n);
-            } catch (RuntimeException ignored) {
-                // 单个节点解析失败不影响整体
-            }
+        for (String link : QlParser.split(text)) {
+            try { Node n = parseOne(link); if (n != null) out.add(n); }
+            catch (RuntimeException ignored) { /* One malformed node does not corrupt its neighbours. */ }
         }
         return out;
     }
 
     public static Node parseOne(String uri) {
+        if (uri == null) return null;
         String t = uri.trim();
-        if (t.startsWith("vmess://")) return vmess(t.substring("vmess://".length()));
-        if (t.startsWith("vless://")) return vless(t.substring("vless://".length()));
-        if (t.startsWith("trojan://")) return trojan(t.substring("trojan://".length()));
-        if (t.startsWith("ss://")) return shadowsocks(t.substring("ss://".length()));
-        if (t.startsWith("hysteria2://")) return hysteria2(t.substring("hysteria2://".length()));
-        if (t.startsWith("hy2://")) return hysteria2(t.substring("hy2://".length()));
-        if (t.startsWith("tuic://")) return tuic(t.substring("tuic://".length()));
-        if (t.startsWith("socks5://")) return socks(t.substring("socks5://".length()), "socks5", false);
-        if (t.startsWith("socks://")) return socks(t.substring("socks://".length()), "socks5", false);
-        if (t.startsWith("http://") && t.indexOf('@') > 0) return socks(t.substring("http://".length()), "http", false);
-        if (t.startsWith("https://") && t.indexOf('@') > 0) return socks(t.substring("https://".length()), "http", true);
+        int p = t.indexOf("://");
+        if (p < 0) return null;
+        String scheme = t.substring(0, p).toLowerCase(Locale.ROOT), body = t.substring(p + 3);
+        if (scheme.equals("vmess")) return vmess(body);
+        if (scheme.equals("vless") || scheme.equals("trojan")) return transportUri(body, scheme);
+        if (scheme.equals("ss")) return shadowsocks(body);
+        if (scheme.equals("hysteria2") || scheme.equals("hy2")) return hysteria2(body);
+        if (scheme.equals("tuic")) return tuic(body);
+        if (scheme.equals("socks5") || scheme.equals("socks")) return socks(body, "socks5", false);
+        if ((scheme.equals("http") || scheme.equals("https")) && userInfoEnd(body) >= 0)
+            return socks(body, "http", scheme.equals("https"));
         return null;
     }
 
-    // ---------- 工具 ----------
-
-    private static String dec(String s) {
-        if (s == null) return null;
-        try {
-            // URI components are not application/x-www-form-urlencoded: '+' is literal.
-            return URLDecoder.decode(s.replace("+", "%2B"), "UTF-8");
-        } catch (UnsupportedEncodingException e) {
-            return s;
+    /** Percent decoding is exactly once; '+' is literal and invalid UTF-8 is rejected. */
+    private static String dec(String text) {
+        if (text == null) return null;
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < text.length();) {
+            if (text.charAt(i) != '%') { out.append(text.charAt(i++)); continue; }
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            while (i < text.length() && text.charAt(i) == '%') {
+                if (i + 2 >= text.length()) throw new IllegalArgumentException("URI 转义格式错误");
+                int hi = Character.digit(text.charAt(i + 1), 16), lo = Character.digit(text.charAt(i + 2), 16);
+                if (hi < 0 || lo < 0) throw new IllegalArgumentException("URI 转义格式错误");
+                bytes.write((hi << 4) | lo); i += 3;
+            }
+            try { out.append(StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes.toByteArray()))); }
+            catch (CharacterCodingException e) { throw new IllegalArgumentException("URI UTF-8 格式错误"); }
         }
+        return out.toString();
     }
 
-    /** 拆出 fragment 作为名字。 */
     private static String takeName(String[] holder, String def) {
-        String frag = holder[0];
-        int hash = frag.indexOf('#');
-        if (hash >= 0) {
-            String nm = dec(frag.substring(hash + 1));
-            holder[0] = frag.substring(0, hash);
-            if (nm != null && nm.length() > 0) return nm;
+        int hash = holder[0].indexOf('#');
+        if (hash < 0) return def;
+        String name = dec(holder[0].substring(hash + 1));
+        holder[0] = holder[0].substring(0, hash);
+        return name.isEmpty() ? def : name;
+    }
+
+    private static Map<String, String> query(String text) {
+        Map<String, String> out = new LinkedHashMap<String, String>();
+        int q = text.indexOf('?');
+        if (q < 0) return out;
+        for (String part : text.substring(q + 1).split("&", -1)) {
+            if (part.isEmpty()) continue;
+            int eq = part.indexOf('=');
+            String key = dec(eq < 0 ? part : part.substring(0, eq));
+            if (key.isEmpty() || out.containsKey(key)) throw new IllegalArgumentException("重复或无效的 URI 参数");
+            out.put(key, dec(eq < 0 ? "" : part.substring(eq + 1)));
         }
-        return def;
+        return out;
     }
 
-    private static Map<String, String> query(String s) {
-        Map<String, String> m = new LinkedHashMap<String, String>();
-        if (s == null) return m;
-        int q = s.indexOf('?');
-        if (q < 0) return m;
-        String qs = s.substring(q + 1);
-        String[] parts = qs.split("&");
-        for (int i = 0; i < parts.length; i++) {
-            if (parts[i].length() == 0) continue;
-            int eq = parts[i].indexOf('=');
-            String key = dec(eq < 0 ? parts[i] : parts[i].substring(0, eq));
-            if (m.containsKey(key)) throw new IllegalArgumentException("重复的 URI 参数：" + key);
-            m.put(key, eq < 0 ? "" : dec(parts[i].substring(eq + 1)));
+    private static String stripQuery(String text) {
+        int q = text.indexOf('?'); return q < 0 ? text : text.substring(0, q);
+    }
+
+    /** Userinfo belongs to the authority, not a URL in a query or a path. */
+    private static int userInfoEnd(String text) {
+        int end = text.length();
+        for (char c : new char[]{'?', '/', '#'}) { int i = text.indexOf(c); if (i >= 0) end = Math.min(end, i); }
+        int at = text.lastIndexOf('@', end - 1);
+        if (at >= 0 && text.indexOf('@') != at) throw new IllegalArgumentException("节点认证格式错误");
+        return at;
+    }
+
+    private static String[] splitHostPort(String text, int defaultPort) {
+        String authority = stripQuery(text);
+        int slash = authority.indexOf('/');
+        if (slash >= 0) {
+            if (!authority.substring(slash).equals("/")) throw new IllegalArgumentException("节点 URI 路径不支持");
+            authority = authority.substring(0, slash);
         }
-        return m;
-    }
-
-    private static String stripQuery(String s) {
-        int q = s.indexOf('?');
-        return q < 0 ? s : s.substring(0, q);
-    }
-
-    /** Userinfo is scoped to the authority, never a path/query containing '@'. */
-    private static int userInfoEnd(String rest) {
-        int end = rest.length(), q = rest.indexOf('?'), slash = rest.indexOf('/');
-        if (q >= 0) end = Math.min(end, q);
-        if (slash >= 0) end = Math.min(end, slash);
-        return rest.lastIndexOf('@', end - 1);
-    }
-
-    /** Read only the authority; a URI path or query is never part of its port. */
-    private static String[] splitHostPort(String s, int defPort) {
-        String hp = stripQuery(s);
-        int slash = hp.indexOf('/');
-        if (slash >= 0) hp = hp.substring(0, slash);
-        String host = hp;
-        int port = defPort;
-        if (hp.startsWith("[")) { // IPv6 literals must keep their matching brackets.
-            int close = hp.indexOf(']');
+        String host = authority; int port = defaultPort;
+        if (authority.startsWith("[")) {
+            int close = authority.indexOf(']');
             if (close <= 1) throw new IllegalArgumentException("无效的节点地址");
-            host = hp.substring(1, close);
-            if (host.indexOf(':') < 0 || host.indexOf('[') >= 0)
-                throw new IllegalArgumentException("无效的 IPv6 地址");
-            if (close + 1 < hp.length()) {
-                if (hp.charAt(close + 1) != ':') throw new IllegalArgumentException("无效的节点地址");
-                port = explicitPort(hp.substring(close + 2));
+            host = authority.substring(1, close);
+            if (host.indexOf(':') < 0) throw new IllegalArgumentException("无效的 IPv6 地址");
+            if (close + 1 < authority.length()) {
+                if (authority.charAt(close + 1) != ':') throw new IllegalArgumentException("无效的节点地址");
+                port = explicitPort(authority.substring(close + 2));
             }
         } else {
-            int colon = hp.lastIndexOf(':');
+            int colon = authority.lastIndexOf(':');
             if (colon >= 0) {
-                if (hp.indexOf(':') != colon) throw new IllegalArgumentException("IPv6 地址必须使用方括号");
-                host = hp.substring(0, colon);
-                port = explicitPort(hp.substring(colon + 1));
+                if (authority.indexOf(':') != colon) throw new IllegalArgumentException("IPv6 地址必须使用方括号");
+                host = authority.substring(0, colon); port = explicitPort(authority.substring(colon + 1));
             }
         }
-        if (host.length() == 0 || host.indexOf('[') >= 0 || host.indexOf(']') >= 0)
-            throw new IllegalArgumentException("无效的节点地址");
-        for (int i = 0; i < host.length(); i++) {
-            if (Character.isWhitespace(host.charAt(i)) || host.charAt(i) == '@')
-                throw new IllegalArgumentException("无效的节点地址");
-        }
+        if (host.isEmpty() || host.matches(".*[\\s\\[\\]@?#\\\\].*")) throw new IllegalArgumentException("无效的节点地址");
         return new String[]{host, String.valueOf(port)};
     }
 
-    /** An omitted port uses the protocol default; an explicit invalid port never does. */
     private static int explicitPort(String value) {
-        if (value.length() == 0) throw new IllegalArgumentException("节点端口为空");
+        if (value.isEmpty()) throw new IllegalArgumentException("节点端口为空");
         int port = 0;
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
@@ -169,399 +141,207 @@ public final class V2rayUriParser {
         return port;
     }
 
-    private static int toInt(String s, int def) {
-        try {
-            return Integer.parseInt(s.trim());
-        } catch (NumberFormatException e) {
-            return def;
+    /** Duplicate aliases are invalid even when their values happen to agree. */
+    private static String alias(Map<String, String> m, String... keys) {
+        String value = null; boolean found = false;
+        for (String key : keys) if (m.containsKey(key)) {
+            if (found) throw new IllegalArgumentException("重复的节点参数别名");
+            value = m.get(key); found = true;
         }
+        return value;
     }
 
-    private static boolean truthy(String v) {
+    private static void put(Node n, String key, String value) { if (value != null) n.opts.put(key, value); }
+    private static boolean flag(String v) {
         if (v == null) return false;
-        String t = v.trim();
-        return t.equals("1") || t.equalsIgnoreCase("true") || t.equalsIgnoreCase("yes");
+        if (v.equals("1") || v.equalsIgnoreCase("true") || v.equalsIgnoreCase("yes")) return true;
+        if (v.equals("0") || v.equalsIgnoreCase("false") || v.equalsIgnoreCase("no")) return false;
+        throw new IllegalArgumentException("布尔参数格式错误");
+    }
+    private static void unsupported(Node n) { n.put("little-unsupported", "Little 不支持或无法保留声明的节点参数"); }
+    private static void allowed(Node n, Map<String,String> q, String keys) {
+        Set<String> allowed = new HashSet<String>(Arrays.asList(keys.split(",")));
+        // Some exporters append an empty certificate-pin placeholder to every URI.
+        // A nonempty pin must never be ignored or downgraded.
+        for (String key : q.keySet()) if (!allowed.contains(key) && !(key.equals("pcs") && q.get(key).isEmpty())) unsupported(n);
+    }
+    private static final String INSECURE = "insecure,allowInsecure,allow_insecure,skip-cert-verify";
+    private static void securityFlags(Node n, Map<String,String> q, boolean tuic) {
+        String skip = alias(q, "insecure", "allowInsecure", "allow_insecure", "skip-cert-verify");
+        n.put("skip-cert-verify", flag(skip));
+        String disable = alias(q, "disable_sni", "disable-sni");
+        if (disable != null) { n.put("disable-sni", flag(disable)); if (!tuic) unsupported(n); }
+    }
+    private static List<String> alpn(String text) {
+        List<String> out = new ArrayList<String>();
+        for (String item : text.split(",", -1)) {
+            String t = item.trim(); if (t.isEmpty()) throw new IllegalArgumentException("ALPN 参数为空"); out.add(t);
+        }
+        return out;
     }
 
-    /** 公共的传输层参数（ws/grpc/h2/tcp + tls）。 */
-    private static void applyTransport(Node n, Map<String, String> q, String netDefault) {
-        for (String k : q.keySet()) if (!java.util.Arrays.asList("type","security","tls","sni","peer","host","path","wspath","alpn","allowInsecure","insecure","fp","headerType").contains(k)
-                && !("vless".equals(n.type) && (k.equals("flow") || k.equals("encryption")))) n.put("little-unsupported", "Little 不支持 URI 参数："+k);
-        String net = q.get("type");
-        if (net == null) net = netDefault;
-        if (net == null) net = "tcp";
-        n.put("network", net);
-        String security = q.get("security");
-        if (security != null && !security.isEmpty() && !security.equals("none") && !security.equals("tls"))
-            n.put("little-unsupported", "Little 不支持 security=" + security);
-        for (String key : new String[]{"headerType", "packetEncoding", "encryption", "ech", "echConfig", "fragment", "ed", "eh"}) {
-            String value = q.get(key);
-            if (value != null && !value.isEmpty() && !value.equals("none")) n.put("little-unsupported", "Little 不支持 URI 参数：" + key);
+    private static void applyTransport(Node n, Map<String, String> q) {
+        String common = "type,network,security,tls,sni,peer,servername,host,path,wspath,alpn,fp,client-fingerprint,headerType,quicSecurity,serviceName,service-name,grpc-service-name," + INSECURE;
+        String quicSecurity = q.get("quicSecurity");
+        if (quicSecurity != null && !quicSecurity.isEmpty() && !quicSecurity.equals("none")) unsupported(n);
+        allowed(n, q, common + (n.type.equals("vless") ? ",flow,encryption,packetEncoding,packet-encoding,xudp" : ""));
+        String net = alias(q, "type", "network"); if (net == null) net = "tcp";
+        if (net.equals("http")) net = "h2";
+        put(n, "network", net);
+        String security = alias(q, "security", "tls");
+        boolean tls = n.type.equals("trojan");
+        if (security != null) {
+            if (security.equals("tls") || security.equals("true") || security.equals("1")) tls = true;
+            else if (security.equals("none") || security.equals("false") || security.equals("0")) tls = false;
+            else { unsupported(n); tls = false; }
         }
-        if (q.get("tls") != null && !q.get("tls").isEmpty() && !java.util.Arrays.asList("tls","true","1","false","0","none").contains(q.get("tls"))) n.put("little-unsupported", "Little 不支持 TLS 参数");
-        n.put("client-fingerprint", q.get("fp"));
-        n.put("skip-cert-verify", truthy(q.get("allowInsecure")) || truthy(q.get("insecure")));
-        boolean tls = "tls".equals(q.get("tls")) || truthy(q.get("security")) || truthy(q.get("tls")) || "tls".equals(q.get("security"))
-                || "reality".equals(q.get("security"));
-        String host = q.get("host");
-        String path = q.get("path");
-        String sni = q.get("sni");
-        if (sni == null) sni = q.get("peer");
-        if (sni == null) sni = host;
-
-        if ("ws".equals(net)) {
-            n.put("network", "ws");
-            Map<String, Object> w = Node.wsOpts(path != null ? path : (q.get("wspath") != null ? q.get("wspath") : "/"), host);
-            if (!w.isEmpty()) n.put("ws-opts", w);
-        } else if ("grpc".equals(net)) {
-            n.put("network", "grpc");
-            Map<String, Object> g = new LinkedHashMap<String, Object>();
-            String svc = q.get("serviceName");
-            if (svc == null) svc = q.get("path");
-            if (svc != null) g.put("grpc-service-name", svc);
-            if (!g.isEmpty()) n.put("grpc-opts", g);
-        } else if ("h2".equals(net) || "http".equals(net)) {
-            n.put("network", "h2");
-            Map<String, Object> h = new LinkedHashMap<String, Object>();
-            if (path != null) h.put("path", path);
-            if (host != null) {
-                List<String> hs = new ArrayList<String>();
-                hs.add(host);
-                h.put("host", hs);
-            }
-            if (!h.isEmpty()) n.put("h2-opts", h);
-        }
-
-        if (tls) {
-            n.put("tls", true);
-            if (sni != null && sni.length() > 0) n.put("servername", sni);
-            String alpn = q.get("alpn");
-            if (alpn != null) {
-                List<String> list = Node.alpnList(alpn);
-                if (!list.isEmpty()) n.put("alpn", list);
-            }
-            n.put("skip-cert-verify", truthy(q.get("allowInsecure")) || truthy(q.get("insecure")));
-            String fp = q.get("fp");
-            if (fp != null && fp.length() > 0) n.put("client-fingerprint", fp);
-
-            String pk = q.get("pbk");
-            if (pk == null) pk = q.get("public-key");
-            if (pk != null && pk.length() > 0) {
-                Map<String, Object> r = new LinkedHashMap<String, Object>();
-                r.put("public-key", pk);
-                String sid = q.get("sid");
-                if (sid != null && sid.length() > 0) r.put("short-id", sid);
-                n.put("reality-opts", r);
-            }
+        if (n.type.equals("trojan") && !tls) unsupported(n);
+        n.put("tls", tls); securityFlags(n, q, false);
+        String fp = alias(q, "fp", "client-fingerprint"); put(n, "client-fingerprint", fp);
+        String sni = alias(q, "sni", "peer", "servername"), host = q.get("host");
+        // 'host' is a transport authority, not an implicit TLS identity override.
+        put(n, "servername", sni);
+        if (q.containsKey("alpn")) n.put("alpn", alpn(q.get("alpn")));
+        if (!tls && (sni != null || q.containsKey("alpn") || (fp != null && !fp.isEmpty()) || Boolean.TRUE.equals(n.opts.get("skip-cert-verify")))) unsupported(n);
+        String header = q.get("headerType");
+        if (header != null && !header.isEmpty() && !header.equals("none")) unsupported(n);
+        String path = alias(q, "path", "wspath");
+        String service = alias(q, "serviceName", "service-name", "grpc-service-name");
+        if (service != null && service.isEmpty() && !net.equals("grpc")) service = null;
+        if (net.equals("ws")) {
+            if (service != null) unsupported(n);
+            Map<String,Object> ws = new LinkedHashMap<String,Object>();
+            ws.put("path", path == null ? "/" : path);
+            if (host != null) ws.put("headers", Collections.<String,Object>singletonMap("Host", host));
+            n.put("ws-opts", ws);
+        } else if (net.equals("grpc")) {
+            if (host != null || q.containsKey("wspath")) unsupported(n);
+            if (service != null && path != null) throw new IllegalArgumentException("重复的 gRPC 服务名参数");
+            String name = service == null ? path : service;
+            if (name != null) n.put("grpc-opts", Collections.<String,Object>singletonMap("grpc-service-name", name));
+        } else if (net.equals("h2")) {
+            if (service != null || q.containsKey("wspath")) unsupported(n);
+            Map<String,Object> h2 = new LinkedHashMap<String,Object>();
+            if (path != null) h2.put("path", path);
+            if (host != null) h2.put("host", Arrays.asList(host.split(",", -1)));
+            if (!h2.isEmpty()) n.put("h2-opts", h2);
+        } else if (path != null || host != null || service != null) unsupported(n);
+        if (n.type.equals("vless")) {
+            put(n, "flow", q.get("flow")); put(n, "encryption", q.get("encryption"));
+            put(n, "packet-encoding", alias(q, "packetEncoding", "packet-encoding"));
+            if (q.containsKey("xudp")) n.put("xudp", flag(q.get("xudp")));
         }
     }
 
-    // ---------- 各协议 ----------
+    private static Node transportUri(String body, String type) {
+        String[] h = {body}; String name = takeName(h, type); String rest = h[0];
+        int at = userInfoEnd(rest); if (at < 1) return null;
+        String[] hp = splitHostPort(rest.substring(at + 1), 443);
+        Node n = new Node(type, name, hp[0], Integer.parseInt(hp[1]));
+        put(n, type.equals("trojan") ? "password" : "uuid", dec(rest.substring(0, at)));
+        if (type.equals("vmess")) { n.put("alterId", 0); n.put("cipher", "auto"); }
+        n.put("udp", true); applyTransport(n, query(rest)); return n;
+    }
 
-    /** vmess://base64(json) */
+    /** VMess JSON fields are typed; explicit null/objects must not become missing defaults. */
+    private static String scalar(Map<String,Object> m, String key) {
+        if (!m.containsKey(key)) return null;
+        Object v = m.get(key);
+        if (v instanceof String) return (String)v;
+        if ((key.equals("port") || key.equals("v")) && v instanceof Number) return v.toString();
+        if ((key.equals("tls") || key.equals("insecure") || key.equals("allowInsecure")) && (v instanceof Boolean || v instanceof Number)) return v.toString();
+        throw new IllegalArgumentException("VMess 参数类型错误");
+    }
     private static Node vmess(String body) {
-        String[] holder = new String[]{body};
-        String fragment = takeName(holder, "");
-        if (userInfoEnd(holder[0]) >= 0) return vmessUri(body);
-        String json = B64.decodeUtf8(holder[0]);
-        Map<String, Object> m = Json.parseObject(json);
-        String server = Json.str(m, "add");
-        int port = 443;
-        if (m.containsKey("port")) {
-            Object rawPort = m.get("port");
-            if (rawPort instanceof Number) {
-                try { port = new java.math.BigDecimal(rawPort.toString()).intValueExact(); }
-                catch (ArithmeticException | NumberFormatException error) { throw new IllegalArgumentException("无效的节点端口"); }
-                if (port < 1 || port > 65535) throw new IllegalArgumentException("节点端口超出范围");
-            } else port = explicitPort(rawPort instanceof String ? ((String) rawPort).trim() : "");
-        }
-        String name = fragment.length() > 0 ? fragment : Json.str(m, "ps", server + ":" + port);
-        if (server == null || server.length() == 0) return null;
-
-        Node n = new Node("vmess", name, server, port);
-        n.put("uuid", Json.str(m, "id"));
+        String[] h = {body}; String fragment = takeName(h, "");
+        if (userInfoEnd(h[0]) >= 0) return transportUri(body, "vmess");
+        Map<String,Object> m = Json.parseObject(B64.decodeUtf8(h[0]));
+        String server = scalar(m, "add"); if (server == null || server.isEmpty()) return null;
+        String rawPort = scalar(m, "port"); int port = rawPort == null ? 443 : explicitPort(rawPort);
+        String ps = scalar(m, "ps"); Node n = new Node("vmess", !fragment.isEmpty() ? fragment : (ps == null ? "vmess" : ps), server, port);
+        put(n, "uuid", scalar(m, "id"));
         n.opts.put("alterId", m.containsKey("aid") ? m.get("aid") : Integer.valueOf(0));
-        for (String k : m.keySet()) if (!java.util.Arrays.asList("v","ps","add","port","id","aid","scy","net","type","host","path","tls","sni","fp","alpn","allowInsecure","insecure").contains(k)) n.put("little-unsupported", "Little 不支持 VMess 参数："+k);
-        n.put("cipher", Json.str(m, "scy", "auto"));
-        n.put("udp", true);
-
-        Map<String, String> q = new LinkedHashMap<String, String>();
-        q.put("type", Json.str(m, "net", "tcp"));
-        q.put("host", Json.str(m, "host"));
-        q.put("path", Json.str(m, "path"));
-        q.put("sni", Json.str(m, "sni"));
-        String tls = Json.str(m, "tls");
-        q.put("security", ("tls".equalsIgnoreCase(tls) || truthy(tls)) ? "tls" : tls);
-        q.put("headerType", Json.str(m,"type"));
-        q.put("allowInsecure", Json.str(m,"allowInsecure"));
-        q.put("insecure", Json.str(m,"insecure"));
-        q.put("fp", Json.str(m, "fp"));
-        q.put("alpn", Json.str(m, "alpn"));
-        applyTransport(n, q, "tcp");
-        return n;
-    }
-
-    /** vmess://uuid@host:port?type=ws#name（少见） */
-    private static Node vmessUri(String body) {
-        String[] h = new String[]{"vmess://" + body};
-        String name = takeName(h, "vmess");
-        String rest = h[0].substring("vmess://".length());
-        int at = userInfoEnd(rest);
-        if (at < 0) return null;
-        String uuid = dec(rest.substring(0, at));
-        String[] hp = splitHostPort(rest.substring(at + 1), 443);
-        Node n = new Node("vmess", name, hp[0], toInt(hp[1], 443));
-        n.put("uuid", uuid);
-        n.put("alterId", Integer.valueOf(0));
-        n.put("cipher", "auto");
-        n.put("udp", true);
-        applyTransport(n, query(rest), "tcp");
-        return n;
-    }
-
-    /** vless://uuid@host:port?type=ws&security=tls&sni=..#name */
-    private static Node vless(String body) {
-        String[] h = new String[]{"vless://" + body};
-        String name = takeName(h, "vless");
-        String rest = h[0].substring("vless://".length());
-        int at = userInfoEnd(rest);
-        if (at < 0) return null;
-        String uuid = dec(rest.substring(0, at));
-        Map<String, String> q = query(rest);
-        String[] hp = splitHostPort(rest.substring(at + 1), 443);
-
-        Node n = new Node("vless", name, hp[0], toInt(hp[1], 443));
-        n.put("uuid", uuid);
-        n.put("udp", true);
-        String flow = q.get("flow");
-        if (flow != null) n.put("flow", flow);
-        if (q.containsKey("encryption")) n.opts.put("encryption", q.get("encryption"));
-        applyTransport(n, q, "tcp");
-        return n;
-    }
-
-    /** trojan://password@host:port?sni=..#name */
-    private static Node trojan(String body) {
-        String[] h = new String[]{"trojan://" + body};
-        String name = takeName(h, "trojan");
-        String rest = h[0].substring("trojan://".length());
-        int at = userInfoEnd(rest);
-        if (at < 0) return null;
-        String pwd = dec(rest.substring(0, at));
-        Map<String, String> q = query(rest);
-        String[] hp = splitHostPort(rest.substring(at + 1), 443);
-
-        Node n = new Node("trojan", name, hp[0], toInt(hp[1], 443));
-        n.put("password", pwd);
-        n.put("udp", true);
-        String sni = q.get("sni");
-        if (sni == null) sni = q.get("peer");
-        if (sni != null && sni.length() > 0) n.put("sni", sni);
-        n.put("skip-cert-verify", truthy(q.get("allowInsecure")) || truthy(q.get("insecure")));
-        String alpn = q.get("alpn");
-        if (alpn != null) {
-            List<String> list = Node.alpnList(alpn);
-            if (!list.isEmpty()) n.put("alpn", list);
+        String cipher = scalar(m, "scy"); put(n, "cipher", cipher == null ? "auto" : cipher); n.put("udp", true);
+        Set<String> known = new HashSet<String>(Arrays.asList("v,ps,add,port,id,aid,scy,net,type,host,path,tls,sni,fp,alpn,allowInsecure,insecure".split(",")));
+        for (String k : m.keySet()) if (!known.contains(k)) unsupported(n);
+        if (m.containsKey("v")) scalar(m, "v");
+        Map<String,String> q = new LinkedHashMap<String,String>();
+        for (String[] pair : new String[][]{{"net","type"},{"host","host"},{"path","path"},{"tls","security"},{"sni","sni"},{"fp","fp"},{"alpn","alpn"},{"type","headerType"},{"allowInsecure","allowInsecure"},{"insecure","insecure"}}) {
+            String value = scalar(m, pair[0]);
+            // Empty optional VMess JSON fields are conventionally placeholders,
+            // except security flags: an empty flag is malformed, not false.
+            if (value != null && (!value.isEmpty() || pair[0].equals("allowInsecure") || pair[0].equals("insecure"))) q.put(pair[1], value);
         }
-        for (String k : q.keySet()) if (!java.util.Arrays.asList("sni","peer","allowInsecure","insecure","alpn","type","fp","security","path","host","serviceName").contains(k)) n.put("little-unsupported", "Little 不支持 URI 参数："+k);
-        String net = q.get("type");
-        if (net != null) n.put("network", net);
-        if (q.containsKey("fp")) n.put("client-fingerprint", q.get("fp"));
-        if (q.containsKey("security") && !"tls".equals(q.get("security"))) n.put("little-unsupported", "Trojan 仅支持 TLS");
-        if ("ws".equals(net)) {
-            n.put("network", "ws");
-            Map<String, Object> w = Node.wsOpts(q.get("path") != null ? q.get("path") : "/", q.get("host"));
-            if (!w.isEmpty()) n.put("ws-opts", w);
-        } else if ("grpc".equals(net)) {
-            n.put("network", "grpc");
-            Map<String, Object> g = new LinkedHashMap<String, Object>();
-            String svc = q.get("serviceName");
-            if (svc != null) g.put("grpc-service-name", svc);
-            if (!g.isEmpty()) n.put("grpc-opts", g);
-        }
-        return n;
+        applyTransport(n, q); return n;
     }
 
-    /** ss://base64(method:pass)@host:port#name 或 ss://base64(method:pass@host:port)#name */
     private static Node shadowsocks(String body) {
-        String[] h = new String[]{"ss://" + body};
-        String name = takeName(h, "ss");
-        String rest = h[0].substring("ss://".length());
-
-        String main = stripQuery(rest);
-        String method = null, pwd = null, host = null;
-        int port = 8388;
-
-        // A Base64 userinfo may contain '/', but no '@': locate it before scoping the path.
-        int firstAt = main.indexOf('@');
-        int pathAt = firstAt < 0 ? -1 : main.indexOf('/', firstAt + 1);
-        int at = main.lastIndexOf('@', pathAt < 0 ? main.length() - 1 : pathAt - 1);
-        if (at > 0) {
-            // SIP002 permits percent-encoded plain userinfo and URL-safe base64 userinfo.
-            // Decode the URI layer once; base64 payload passwords must stay byte-for-byte.
+        String[] h = {body}; String name = takeName(h, "ss"), rest = h[0], main = stripQuery(rest);
+        String method = null, password = null, authority;
+        // SIP002 base64 userinfo may contain '/'; scope the authority after '@'.
+        int at = main.indexOf('@');
+        if (at >= 0) {
+            if (main.lastIndexOf('@') != at) throw new IllegalArgumentException("节点认证格式错误");
             String cred = dec(main.substring(0, at));
-            String decoded = cred;
-            if (cred.indexOf(':') < 0) decoded = B64.decodeUtf8(cred);
-            int c = decoded.indexOf(':');
-            if (c > 0) {
-                method = decoded.substring(0, c);
-                pwd = decoded.substring(c + 1);
-            }
-            String authority = main.substring(at + 1);
-            // SIP002's optional '/' separates the authority from plugin query parameters.
-            if (authority.endsWith("/")) authority = authority.substring(0, authority.length() - 1);
-            String[] hp = splitHostPort(authority, 8388);
-            host = hp[0];
-            port = toInt(hp[1], 8388);
+            if (cred.indexOf(':') < 0) cred = B64.decodeUtf8(cred);
+            int c = cred.indexOf(':'); if (c < 1) return null;
+            method = cred.substring(0, c); password = cred.substring(c + 1); authority = main.substring(at + 1);
         } else {
-            String decoded = B64.decodeUtf8(main);
-            int at2 = decoded.lastIndexOf('@');
-            if (at2 < 0) return null;
-            String cred = decoded.substring(0, at2);
-            int c = cred.indexOf(':');
-            if (c > 0) {
-                method = cred.substring(0, c);
-                pwd = cred.substring(c + 1);
-            }
-            String[] hp = splitHostPort(decoded.substring(at2 + 1), 8388);
-            host = hp[0];
-            port = toInt(hp[1], 8388);
+            String decoded = B64.decodeUtf8(main); int a = decoded.lastIndexOf('@'); if (a < 0) return null;
+            String cred = decoded.substring(0, a); int c = cred.indexOf(':'); if (c < 1) return null;
+            method = cred.substring(0, c); password = cred.substring(c + 1); authority = decoded.substring(a + 1);
         }
-        if (host == null || method == null) return null;
-
-        Node n = new Node("ss", name, host, port);
-        n.put("cipher", normalizeSsCipher(method));
-        n.put("password", pwd);
-        n.put("udp", true);
-        Map<String, String> q = query(rest);
-        for (String k : q.keySet()) if (!k.equals("plugin")) n.put("little-unsupported", "Little 不支持 SS 参数："+k);
-        String plugin = q.get("plugin");
-        if (plugin != null && plugin.length() > 0) {
-            // plugin=obfs-local;obfs=http;obfs-host=xxx 或 v2ray-plugin;...
-            Map<String, Object> po = new LinkedHashMap<String, Object>();
-            n.put("plugin", "unsupported");
-            String[] seg = plugin.split(";");
-            String pname = seg[0];
-            if (pname.startsWith("obfs-local") || pname.startsWith("simple-obfs")) {
-                po.put("mode", "obfs");
-                String obfs = null, obfsHost = null;
-                for (int i = 1; i < seg.length; i++) {
-                    if (seg[i].startsWith("obfs=")) obfs = seg[i].substring(5);
-                    else if (seg[i].startsWith("obfs-host=")) obfsHost = seg[i].substring(10);
-                }
-                if (obfs != null) po.put("host", obfsHost != null ? obfsHost : "");
-                Map<String, Object> opt = new LinkedHashMap<String, Object>();
-                if (obfs != null) opt.put("mode", obfs);
-                if (obfsHost != null) opt.put("host", obfsHost);
-                n.put("plugin", "obfs");
-                n.put("plugin-opts", opt);
-            } else if (pname.startsWith("v2ray-plugin")) {
-                Map<String, Object> opt = new LinkedHashMap<String, Object>();
-                opt.put("mode", "websocket");
-                for (int i = 1; i < seg.length; i++) {
-                    if ("tls".equals(seg[i])) opt.put("tls", true);
-                    else if (seg[i].startsWith("host=")) opt.put("host", seg[i].substring(5));
-                    else if (seg[i].startsWith("path=")) opt.put("path", seg[i].substring(5));
-                }
-                n.put("plugin", "v2ray-plugin");
-                n.put("plugin-opts", opt);
-            }
-        }
+        String[] hp = splitHostPort(authority, 8388);
+        Node n = new Node("ss", name, hp[0], Integer.parseInt(hp[1]));
+        method = method.toLowerCase(Locale.ROOT);
+        if (method.equals("chacha20-poly1305")) method = "chacha20-ietf-poly1305";
+        put(n, "cipher", method); put(n, "password", password); n.put("udp", true);
+        Map<String,String> q = query(rest); allowed(n, q, "plugin");
+        if (q.containsKey("plugin")) { put(n, "plugin", q.get("plugin")); unsupported(n); }
         return n;
     }
 
-    private static String normalizeSsCipher(String m) {
-        if (m == null) return "aes-256-gcm";
-        String t = m.trim().toLowerCase();
-        if (t.equals("chacha20-ietf-poly1305")) return "chacha20-ietf-poly1305";
-        if (t.equals("chacha20-poly1305")) return "chacha20-ietf-poly1305";
-        return t;
-    }
-
-    /** hysteria2://auth@host:port?sni=...#name */
     private static Node hysteria2(String body) {
-        String[] h = new String[]{"hysteria2://" + body};
-        String name = takeName(h, "hysteria2");
-        String rest = h[0].substring("hysteria2://".length());
-        Map<String, String> q = query(rest);
-        int at = userInfoEnd(rest);
-        String auth;
-        String hostpart;
-        if (at > 0) {
-            auth = dec(rest.substring(0, at));
-            hostpart = rest.substring(at + 1);
-        } else {
-            auth = q.get("auth");
-            hostpart = rest;
-        }
-        String[] hp = splitHostPort(hostpart, 443);
-        Node n = new Node("hysteria2", name, hp[0], toInt(hp[1], 443));
-        if (auth != null && auth.length() > 0) n.put("password", auth);
-        String sni = q.get("sni");
-        if (sni != null && sni.length() > 0) n.put("sni", sni);
-        n.put("skip-cert-verify", truthy(q.get("insecure")) || truthy(q.get("allowInsecure")));
-        String obfs = q.get("obfs");
-        if (obfs != null && obfs.length() > 0) {
-            n.put("obfs", obfs);
-            String op = q.get("obfs-password");
-            if (op != null) n.put("obfs-password", op);
-        }
-        String alpn = q.get("alpn");
-        if (alpn != null) {
-            List<String> list = Node.alpnList(alpn);
-            if (!list.isEmpty()) n.put("alpn", list);
-        }
-        n.put("udp", true);
-        return n;
-    }
-
-    /** tuic://uuid:password@host:port?... */
-    private static Node tuic(String body) {
-        String[] h = new String[]{"tuic://" + body};
-        String name = takeName(h, "tuic");
-        String rest = h[0].substring("tuic://".length());
-        int at = userInfoEnd(rest);
-        if (at < 0) return null;
-        String cred = rest.substring(0, at);
-        Map<String, String> q = query(rest);
+        String[] h = {body}; String name = takeName(h, "hysteria2"), rest = h[0];
+        Map<String,String> q = query(rest); int at = userInfoEnd(rest);
+        String auth = alias(q, "auth", "password");
+        if (at >= 0) { if (auth != null) throw new IllegalArgumentException("重复的 HY2 认证参数"); auth = dec(rest.substring(0, at)); }
         String[] hp = splitHostPort(rest.substring(at + 1), 443);
-        Node n = new Node("tuic", name, hp[0], toInt(hp[1], 443));
-        int c = cred.indexOf(':');
-        if (c > 0) {
-            n.put("uuid", dec(cred.substring(0, c)));
-            n.put("password", dec(cred.substring(c + 1)));
-        }
-        String sni = q.get("sni");
-        if (sni != null) n.put("sni", sni);
-        String cc = q.get("congestion_control");
-        if (cc != null) n.put("congestion-controller", cc);
-        n.put("udp", true);
-        return n;
+        Node n = new Node("hysteria2", name, hp[0], Integer.parseInt(hp[1]));
+        allowed(n, q, "auth,password,sni,peer,servername,alpn,obfs,obfs-password," + INSECURE);
+        put(n, "password", auth); put(n, "sni", alias(q, "sni", "peer", "servername"));
+        securityFlags(n, q, false); put(n, "obfs", q.get("obfs")); put(n, "obfs-password", q.get("obfs-password"));
+        if (q.containsKey("alpn")) n.put("alpn", alpn(q.get("alpn")));
+        n.put("udp", true); return n;
     }
 
-    /** socks5://user:pass@host:port#name → 同时可用于 http 代理。 */
-    private static Node socks(String body, String type, boolean tls) {
-        String[] h = new String[]{type + "://" + body};
-        String name = takeName(h, type);
-        String rest = h[0].substring(type.length() + 3);
-        int at = userInfoEnd(rest);
-        String cred = at < 0 ? "" : rest.substring(0, at);
-        int defaultPort = "http".equals(type) ? (tls ? 443 : 80) : 1080;
-        String[] hp = splitHostPort(rest.substring(at + 1), defaultPort);
+    private static Node tuic(String body) {
+        String[] h = {body}; String name = takeName(h, "tuic"), rest = h[0];
+        int at = userInfoEnd(rest); if (at < 1) return null;
+        String cred = rest.substring(0, at); int colon = cred.indexOf(':'); if (colon < 1) return null;
+        Map<String,String> q = query(rest); String[] hp = splitHostPort(rest.substring(at + 1), 443);
+        Node n = new Node("tuic", name, hp[0], Integer.parseInt(hp[1]));
+        put(n, "uuid", dec(cred.substring(0, colon))); put(n, "password", dec(cred.substring(colon + 1)));
+        allowed(n, q, "sni,peer,servername,alpn,congestion_control,congestion-controller,udp_relay_mode,udp-relay-mode,reduce_rtt,reduce-rtt,disable_sni,disable-sni," + INSECURE);
+        put(n, "sni", alias(q, "sni", "peer", "servername")); securityFlags(n, q, true);
+        put(n, "congestion-controller", alias(q, "congestion_control", "congestion-controller"));
+        put(n, "udp-relay-mode", alias(q, "udp_relay_mode", "udp-relay-mode"));
+        String reduce = alias(q, "reduce_rtt", "reduce-rtt"); if (reduce != null) n.put("reduce-rtt", flag(reduce));
+        if (q.containsKey("alpn")) n.put("alpn", alpn(q.get("alpn")));
+        n.put("udp", true); return n;
+    }
 
-        Node n = new Node(type, name, hp[0], toInt(hp[1], defaultPort));
-        if (!query(rest).isEmpty()) n.put("little-unsupported", "Little 不支持 SOCKS URI 附加参数");
-        if (!cred.isEmpty() && cred.indexOf(':') <= 0) n.put("little-unsupported", "SOCKS 认证格式无效");
-        int c = cred.indexOf(':');
-        if (c > 0) {
-            n.put("username", dec(cred.substring(0, c)));
-            n.put("password", dec(cred.substring(c + 1)));
+    private static Node socks(String body, String type, boolean tls) {
+        String[] h = {body}; String name = takeName(h, type), rest = h[0];
+        int at = userInfoEnd(rest); String cred = at < 0 ? "" : rest.substring(0, at);
+        String[] hp = splitHostPort(rest.substring(at + 1), type.equals("http") ? (tls ? 443 : 80) : 1080);
+        Node n = new Node(type, name, hp[0], Integer.parseInt(hp[1]));
+        if (!query(rest).isEmpty()) unsupported(n);
+        if (at >= 0) {
+            int c = cred.indexOf(':'); if (c < 1) throw new IllegalArgumentException("SOCKS 认证格式无效");
+            put(n, "username", dec(cred.substring(0, c))); put(n, "password", dec(cred.substring(c + 1)));
         }
-        if ("socks5".equals(type)) {
-            n.put("udp", true);
-        } else {
-            n.put("tls", tls);
-        }
+        if (type.equals("socks5")) n.put("udp", true); else n.put("tls", tls);
         return n;
     }
 }

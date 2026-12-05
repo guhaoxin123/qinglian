@@ -56,6 +56,7 @@ public final class SubParser {
 
     /** 解析节点列表（Clash 原文由内核自己解析，这里返回空）。 */
     public static List<Node> parseNodes(String content, int fmt) {
+        content = content == null ? "" : normalize(content);
         if (fmt == FMT_QL) return QlParser.parse(content);
         if (fmt == FMT_URI) return V2rayUriParser.parse(content);
         if (fmt == FMT_SURFBOARD) return SurfboardParser.parse(content);

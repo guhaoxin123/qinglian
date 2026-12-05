@@ -17,9 +17,13 @@ public final class B64 {
     private B64() {
     }
 
-    /** 解码；自动忽略空白、补位和非法字符，支持 url-safe。 */
+    /** Strict canonical decoding; ASCII layout whitespace and URL-safe alphabet accepted. */
     public static byte[] decode(String s) {
         if (s == null) return new byte[0];
+        s=s.replaceAll("[ \t\r\n]", "");
+        if(!s.matches("[A-Za-z0-9_+/\\-]*={0,2}") || (s.indexOf('=')>=0 && s.length()%4!=0))throw new IllegalArgumentException("Invalid Base64");
+        String body=s.replace("=","").replace('-','+').replace('_','/');
+        if(body.length()%4==1)throw new IllegalArgumentException("Invalid Base64 length");
         int len = s.length();
         byte[] out = new byte[len * 3 / 4 + 4];
         int buf = 0, bits = 0, n = 0;
@@ -37,11 +41,12 @@ public final class B64 {
         }
         byte[] r = new byte[n];
         System.arraycopy(out, 0, r, 0, n);
+        if(!encode(r).replace("=","").equals(body))throw new IllegalArgumentException("Non-canonical Base64");
         return r;
     }
 
     public static String decodeUtf8(String s) {
-        return new String(decode(s), java.nio.charset.Charset.forName("UTF-8"));
+        try{return java.nio.charset.StandardCharsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(decode(s))).toString();}catch(java.nio.charset.CharacterCodingException e){throw new IllegalArgumentException("Invalid Base64 UTF-8");}
     }
 
     public static String encode(byte[] data) {

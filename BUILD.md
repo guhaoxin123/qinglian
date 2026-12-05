@@ -31,24 +31,30 @@ sh tools/build.sh
 sh tools/test-offline.sh /data/local/tmp/your-build/qinglian-little/build-TIMESTAMP-PID
 ```
 
-构建校验依赖 SHA-256，编译 Java 8、D8 minApi24、aapt2 target35，生成独立时间戳目录，并拒绝 APK 超过 10,000,000 字节。无 destructive cleanup。所有 classes*.dex 均打包，测试类与编译期 LambdaMetafactory stub 不打包。
+构建校验依赖 SHA-256，编译 Java 8、D8 minApi24、aapt2 target35，生成独立时间戳目录，并拒绝 APK 超过 15,000,000 字节。无 destructive cleanup。所有 classes*.dex 均打包，测试类与编译期 LambdaMetafactory stub 不打包。
 
 发行版证书 SHA-256：0a9a6adfe1f9d72ea7acb819dbfb84723c427b10ab3128f7fff8517388eec951。LittleApp 固定检查包名与证书；自建其它签名必须在自己的构建中调整 CERT，否则启动会被拒绝。此检查不意味着不可破解。
 
 ## 测试边界
 
-OfflineTest：合成 URI/Base64/ql/Clash、兼容性拒绝、参数和资源限制、链序列等。NativeConfigTest：加载 JNA/Leaf，leaf_test_config 检查 9 份合成配置（新增 VLESS TCP/TLS/WS/TLS+WS）（含假 TUN fd 的**语法解析**），检查不存在 runtime 的 readiness / shutdown ABI。
+OfflineTest：合成 URI/Base64/ql/Clash/Surfboard、中英界面映射、严格参数类型/别名、权限与资源边界。NativeConfigTest：JNA/Leaf/协议库加载，10 份 Leaf 配置语法解析、8 份扩展协议构造器、2 份原生权限拒绝，以及不存在 runtime 的 readiness / shutdown ABI。
 
-test-offline.sh 分别在 OpenJDK 和 Android ART standalone shell 进程运行测试；不安装 APK、不启动 Activity、不调用 leaf_run_with_config_string、不创建网络连接或 VPN。假 fd 不被打开/关闭。原生 config parse 不是 outbound 实例化或连接测试。
+test-offline.sh 分别在 OpenJDK 与 Android ART standalone shell 进程运行，不安装 APK、不启动 Activity/VPN、不运行 Leaf、不连接真实节点。协议原生检查会创建适配器后立即关闭，未建立出站连接。假 TUN fd 只做语法检查，不打开/关闭。
 
-未覆盖：安装/真实 UI 生命周期、系统授权/通知、真实节点 TCP/UDP/DNS/断线恢复、网络切换、其它 Android 版本。1.1 重编后的 Leaf ELF LOAD 对齐已为 16384，但没有 16 KiB 真机验证，仍保留 4 KiB 设备限制，连接前检查，不在未验证页大小设备上建立 VPN。仍保留预发布标记，不能把离线 PASS 当作端到端连接通过。
+ProtocolNetworkTest 是额外显式执行的测试工具，不打包进 APK：读取本机私有测试目录中的前两份订阅，经应用相同的协议库及随机鉴权 loopback 桥接发出固定 example.com:443 HTTPS HEAD 与 1.1.1.1:53 DNS 请求；HTTPS 目标仍严格校验证书。需要 --allow-node-requested-insecure 参数，仅准许节点要求的例外；不修改应用设置、不启动 TUN/VPN，只输出协议/序号/结果。未经用户授权不执行；结果不能替代系统 VPN 端到端测试。
+
+未覆盖：安装/真实 UI 生命周期、系统授权/通知、TUN 端到端、真实节点断线恢复、网络切换、其它 Android 版本。独立协议桥接真实节点测试结果见 RELEASE-1.2.md，不代表系统 VPN 已验证。1.1 重编后的 Leaf ELF LOAD 对齐已为 16384，但没有 16 KiB 真机验证，仍保留 4 KiB 设备限制，连接前检查，不在未验证页大小设备上建立 VPN。仍保留预发布标记，不能把离线 PASS 当作端到端连接通过。
 
 ## Little 原生核心重编
 
 1.1 不再使用未修改的上游 .so：对固定 Leaf 0.14.2 提交应用 native/apply-core.py 和 native/overrides/ 中的标准 VLESS 修订，再以最小 feature 集编译 cdylib（opt-level=z、LTO、单 codegen unit、strip）。保留 SS/VMess/VLESS/Trojan/SOCKS5、TLS/WS、TUN；未编译 Reality/QUIC/其它无关 endpoint。
 
-构建定义见 .github/workflows/little-native.yml，只在 little 分支运行，不读取任何仓库 secret，不签名 APK。Rust 1.94.0、Android NDK 27.2.12479018、API 24；checkout/upload action 固定完整 SHA。完整 Cargo.lock 与 netstack-smoltcp 提交已锁定，构建采用 --locked。源码归档会核对 SHA-256；锁定依赖需要网络下载。
+构建定义见 .github/workflows/little-native.yml，只在 little 分支运行，不读取任何仓库 secret，不签名 APK。Rust 1.94.0、Android NDK 27.2.12479018、API 24；checkout/upload action 固定完整 SHA。完整 Cargo.lock 与 netstack-smoltcp 提交已锁定，构建采用 --locked。源码归档会核对 SHA-256；工作流默认联网获取锁定依赖，发行源码另附 Cargo 锁中 385 个依赖的校验后归档分卷（见 third_party/README.md），便于检查、修改或手动导入构建缓存。
 
 VLESS 测试为 native/tests/ 的 13 项内存内合成测试：无 flow 请求头、IPv4/IPv6/domain、错误输入、分片/短读/Pending、响应 addons、EOF、UDP 粘包/分片/边界，不使用真实节点或系统 VPN。构建证据与原生输入哈希见 native/evidence/ 和 native/provenance.json。
 
-已固定主要源码、工具版本与依赖，但 CI 系统镜像/apt 仍不是完全封存环境，未做两次独立逐字节重建比对；不宣称完全可复现或端到端联网验证。
+## Little 1.2 扩展核心重编
+
+新增 `native/protocol/prepare.py` 将固定 Mihomo 提交与本仓库桥接代码组合为受限包，见 `native/protocol/README.md`。工作流 `.github/workflows/little-protocol.yml` 使用 Go 1.26.0 / NDK 27.2.12479018 / API 24 构建 Android arm64 c-shared，执行普通与 race 本地 TCP/UDP/TLS 回环测试。固定上游归档、Go 模块锁、55 个依赖模块对应源码、各模块许可及 CI 证据均随源码提供；最终 libprotocol.so SHA-256 见 third_party/checksums.json。此版本组合分发遵守 GPLv3。
+
+已固定主要源码、工具版本与依赖，但 CI 系统镜像/apt 仍不是完全封存环境，未做两次独立逐字节重建比对；不宣称完全可复现或系统 VPN 端到端验证。

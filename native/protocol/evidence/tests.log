@@ -1,0 +1,149 @@
+go: downloading github.com/metacubex/sing-shadowsocks v0.2.13
+go: downloading github.com/metacubex/sing v0.5.9
+go: downloading github.com/miekg/dns v1.1.63
+go: downloading github.com/sirupsen/logrus v1.9.4
+go: downloading github.com/metacubex/randv2 v0.2.0
+go: downloading github.com/gofrs/uuid/v5 v5.4.0
+go: downloading github.com/metacubex/http v0.1.8
+go: downloading github.com/metacubex/quic-go v0.61.1-0.20260727080200-2548683b76f4
+go: downloading github.com/metacubex/sing-quic v0.0.0-20260904234848-1c242664697a
+go: downloading github.com/metacubex/sing-vmess v0.2.5
+go: downloading github.com/metacubex/tls v0.1.9
+go: downloading github.com/samber/lo v1.53.0
+go: downloading github.com/metacubex/chacha v0.1.5
+go: downloading gitlab.com/go-extension/aes-ccm v0.0.0-20230221065045-e58665ef23c7
+go: downloading golang.org/x/crypto v0.33.0
+go: downloading github.com/RyuaNerin/go-krypto v1.3.0
+go: downloading github.com/Yawning/aez v0.0.0-20211027044916-e49e68abd344
+go: downloading github.com/ericlagergren/aegis v0.0.0-20250325060835-cd0defd64358
+go: downloading github.com/ericlagergren/siv v0.0.0-20220507050439-0b757b3aa5f1
+go: downloading github.com/metacubex/ascon v0.1.0
+go: downloading github.com/oasisprotocol/deoxysii v0.0.0-20220228165953-2091330c22b7
+go: downloading github.com/sina-ghaderi/rabaead v0.0.0-20220730151906-ab6e06b96e8c
+go: downloading golang.org/x/sys v0.30.0
+go: downloading github.com/bahlo/generic-list-go v0.2.0
+go: downloading golang.org/x/exp v0.0.0-20240904232852-e7e105dedf7e
+go: downloading github.com/openacid/low v0.1.21
+go: downloading golang.org/x/net v0.35.0
+go: downloading github.com/metacubex/fswatch v0.1.1
+go: downloading github.com/metacubex/tfo-go v0.0.0-20261026151606-08d83ec08c84
+go: downloading github.com/metacubex/utls v1.9.0-alpha.1
+go: downloading github.com/mroth/weightedrand/v2 v2.1.0
+go: downloading github.com/metacubex/restls-client-go v0.1.9
+go: downloading github.com/metacubex/jls-tls v0.0.0-20260723084315-67adc0e2f796
+go: downloading github.com/metacubex/protobuf-go v0.0.0-20260306035419-7ceee0674686
+go: downloading github.com/metacubex/blake3 v0.1.0
+go: downloading github.com/metacubex/cpu v0.1.2
+go: downloading github.com/metacubex/mlkem v0.1.0
+go: downloading github.com/gobwas/ws v1.4.0
+go: downloading golang.org/x/sync v0.11.0
+go: downloading golang.org/x/text v0.22.0
+go: downloading github.com/metacubex/hkdf v0.1.0
+go: downloading github.com/metacubex/hpke v0.1.0
+go: downloading github.com/ericlagergren/subtle v0.0.0-20220507045147-890d697da010
+go: downloading github.com/ericlagergren/polyval v0.0.0-20220411101811-e25bc10ba391
+go: downloading gitlab.com/yawning/bsaes.git v0.0.0-20190805113838-0a714cd429ec
+go: downloading github.com/sina-ghaderi/poly1305 v0.0.0-20220724002748-c5926b03988b
+go: downloading github.com/sina-ghaderi/rabbitio v0.0.0-20220730151941-9ce26f4f872e
+go: downloading github.com/metacubex/bart v0.29.0
+go: downloading github.com/fsnotify/fsnotify v1.9.0
+go: downloading github.com/andybalholm/brotli v1.1.1
+go: downloading github.com/klauspost/compress v1.17.9
+go: downloading github.com/gaukas/godicttls v0.0.4
+go: downloading github.com/gobwas/httphead v0.1.0
+go: downloading github.com/gobwas/pool v0.2.1
+go: downloading github.com/metacubex/qpack v0.6.0
+=== RUN   TestLoopbackTCP
+--- PASS: TestLoopbackTCP (0.00s)
+=== RUN   TestLoopbackUDPAuthenticationReplay
+--- PASS: TestLoopbackUDPAuthenticationReplay (0.16s)
+=== RUN   TestLimitsCancellationAndRestart
+--- PASS: TestLimitsCancellationAndRestart (0.00s)
+=== RUN   TestSyntheticConstructors
+--- PASS: TestSyntheticConstructors (0.01s)
+=== RUN   TestFailClosed
+=== RUN   TestFailClosed/SkipCertVerify/bool
+=== RUN   TestFailClosed/DisableSNI/bool
+=== RUN   TestFailClosed/skip-cert-verify/bool
+=== RUN   TestFailClosed/RealityOpts/map[string]string
+=== RUN   TestFailClosed/AllowInsecure/string
+=== RUN   TestFailClosed/Flow/string
+=== RUN   TestFailClosed/Encryption/string
+=== RUN   TestFailClosed/ClientFingerprint/string
+=== RUN   TestFailClosed/Network/string
+=== RUN   TestFailClosed/Port/int
+=== RUN   TestFailClosed/Port/int#01
+=== RUN   TestFailClosed/Port/string
+=== RUN   TestFailClosed/Port/float64
+=== RUN   TestFailClosed/Server/string
+=== RUN   TestFailClosed/Server/string#01
+=== RUN   TestFailClosed/Server/string#02
+=== RUN   TestFailClosed/Server/string#03
+=== RUN   TestFailClosed/WSPath/string
+=== RUN   TestFailClosed/WSPath/string#01
+=== RUN   TestFailClosed/WSPath/string#02
+=== RUN   TestFailClosed/WSPath/string#03
+=== RUN   TestFailClosed/WSPath/string#04
+=== RUN   TestFailClosed/WSHeaders/map[string]string
+=== RUN   TestFailClosed/WSHeaders/map[string]string#01
+=== RUN   TestFailClosed/WSHeaders/map[string]string#02
+=== RUN   TestFailClosed/WSHeaders/map[string]string#03
+=== RUN   TestFailClosed/WSHeaders/map[string]string#04
+=== RUN   TestFailClosed/WSHeaders/map[string]string#05
+=== RUN   TestFailClosed/ALPN/[]string
+=== RUN   TestFailClosed/ALPN/[]string#01
+=== RUN   TestFailClosed/ALPN/[]string#02
+=== RUN   TestFailClosed/ALPN/[]string#03
+=== RUN   TestFailClosed/ALPN/[]string#04
+=== RUN   TestFailClosed/UUID/string
+=== RUN   TestFailClosed/Password/string
+--- PASS: TestFailClosed (0.00s)
+    --- PASS: TestFailClosed/SkipCertVerify/bool (0.00s)
+    --- PASS: TestFailClosed/DisableSNI/bool (0.00s)
+    --- PASS: TestFailClosed/skip-cert-verify/bool (0.00s)
+    --- PASS: TestFailClosed/RealityOpts/map[string]string (0.00s)
+    --- PASS: TestFailClosed/AllowInsecure/string (0.00s)
+    --- PASS: TestFailClosed/Flow/string (0.00s)
+    --- PASS: TestFailClosed/Encryption/string (0.00s)
+    --- PASS: TestFailClosed/ClientFingerprint/string (0.00s)
+    --- PASS: TestFailClosed/Network/string (0.00s)
+    --- PASS: TestFailClosed/Port/int (0.00s)
+    --- PASS: TestFailClosed/Port/int#01 (0.00s)
+    --- PASS: TestFailClosed/Port/string (0.00s)
+    --- PASS: TestFailClosed/Port/float64 (0.00s)
+    --- PASS: TestFailClosed/Server/string (0.00s)
+    --- PASS: TestFailClosed/Server/string#01 (0.00s)
+    --- PASS: TestFailClosed/Server/string#02 (0.00s)
+    --- PASS: TestFailClosed/Server/string#03 (0.00s)
+    --- PASS: TestFailClosed/WSPath/string (0.00s)
+    --- PASS: TestFailClosed/WSPath/string#01 (0.00s)
+    --- PASS: TestFailClosed/WSPath/string#02 (0.00s)
+    --- PASS: TestFailClosed/WSPath/string#03 (0.00s)
+    --- PASS: TestFailClosed/WSPath/string#04 (0.00s)
+    --- PASS: TestFailClosed/WSHeaders/map[string]string (0.00s)
+    --- PASS: TestFailClosed/WSHeaders/map[string]string#01 (0.00s)
+    --- PASS: TestFailClosed/WSHeaders/map[string]string#02 (0.00s)
+    --- PASS: TestFailClosed/WSHeaders/map[string]string#03 (0.00s)
+    --- PASS: TestFailClosed/WSHeaders/map[string]string#04 (0.00s)
+    --- PASS: TestFailClosed/WSHeaders/map[string]string#05 (0.00s)
+    --- PASS: TestFailClosed/ALPN/[]string (0.00s)
+    --- PASS: TestFailClosed/ALPN/[]string#01 (0.00s)
+    --- PASS: TestFailClosed/ALPN/[]string#02 (0.00s)
+    --- PASS: TestFailClosed/ALPN/[]string#03 (0.00s)
+    --- PASS: TestFailClosed/ALPN/[]string#04 (0.00s)
+    --- PASS: TestFailClosed/UUID/string (0.00s)
+    --- PASS: TestFailClosed/Password/string (0.00s)
+=== RUN   TestExactKeysDuplicatesNullAndTypes
+--- PASS: TestExactKeysDuplicatesNullAndTypes (0.00s)
+=== RUN   TestInsecurePolicyAndConstructorDefense
+--- PASS: TestInsecurePolicyAndConstructorDefense (0.00s)
+=== RUN   TestALPNAndQUICSemantics
+--- PASS: TestALPNAndQUICSemantics (0.00s)
+=== RUN   TestConfigSizeAndCredentialBounds
+--- PASS: TestConfigSizeAndCredentialBounds (0.00s)
+=== RUN   TestLoopbackTLSRequiresRequestedOptIn
+2026/12/05 04:41:08 http: TLS handshake error from 127.0.0.1:55406: remote error: tls: bad certificate
+2026/12/05 04:41:08 http: TLS handshake error from 127.0.0.1:55408: remote error: tls: bad certificate
+--- PASS: TestLoopbackTLSRequiresRequestedOptIn (0.01s)
+PASS
+ok  	github.com/metacubex/mihomo/littlebridge	0.182s

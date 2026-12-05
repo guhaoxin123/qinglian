@@ -1,9 +1,9 @@
-# Little 1.2 protocol trial — not yet shipped
+# Little 1.2 embedded protocol core
 
-This work-in-progress adds a restricted C/JNA bridge around selected Mihomo
+This integration adds a restricted C/JNA bridge around selected Mihomo
 outbound adapters. It is not the full Mihomo app and does not enable a controller,
 profile fetching, remote configuration, rule providers, plugins, or a TUN.
-Leaf remains responsible for TUN; the planned local bridge uses a new random
+Leaf remains responsible for TUN; the local bridge uses a new random
 256-bit password for loopback Shadowsocks AEAD TCP/UDP on every VPN start.
 
 Upstream: https://github.com/MetaCubeX/mihomo/tree/0455d0d28c4526937380505153e65a843d8612e8
@@ -13,7 +13,7 @@ Little bridge additions in this directory are GPL-3.0-or-later.
 A distributed combined Little build containing this core must comply with GPLv3,
 including corresponding source; earlier Little release assets are unchanged.
 
-Supported trial constructors: VLESS (MLKEM768/X25519, TLS/uTLS, WS/gRPC/H2),
+Supported adapters: VLESS (MLKEM768/X25519, TLS/uTLS, WS/gRPC/H2),
 TUIC v5, Hysteria2. Standard existing protocols continue through Leaf.
 TLS verifies certificates by default. Only the saved, explicit app permission
 AllowInsecure permits a node's requested SkipCertVerify or TUIC DisableSNI.

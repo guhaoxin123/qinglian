@@ -1,0 +1,18 @@
+{
+  "format": "Concatenate parts in order to obtain the original gzip tar.",
+  "archiveSha256": "ce13de631c68bb1644d558a1bddef7856031b244a3057921d038234f9cd32db5",
+  "archiveBytes": 121399818,
+  "packageCount": 385,
+  "parts": [
+    {
+      "path": "third_party/leaf-locked-dependency-sources.tar.gz.part01",
+      "bytes": 64000000,
+      "sha256": "e5fec4efddfc01bb9e945dcecf3dc71e4e984961ff1d258ac8d4a469dda32197"
+    },
+    {
+      "path": "third_party/leaf-locked-dependency-sources.tar.gz.part02",
+      "bytes": 57399818,
+      "sha256": "619d72a39128bec5b1e4a6f97f2e61561cc28a61b4ba6b77d72d33e164a67864"
+    }
+  ]
+}

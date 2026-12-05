@@ -1,0 +1,10 @@
+{
+  "apkBytes": 8197432,
+  "apkSha256": "6b7070935cc1a78c4a9596c5f6f9200d48d532633ff56057a4f7081a3aac295f",
+  "apkEntries": 18,
+  "appBuildInputsMatched": 45,
+  "onlyPostBuildToolChange": "tools/testsrc/ProtocolNetworkTest.java (not packaged)",
+  "signerSha256": "0a9a6adfe1f9d72ea7acb819dbfb84723c427b10ab3128f7fff8517388eec951",
+  "secretScanPassed": true,
+  "fullAndPreviousLittleFilesUnchanged": true
+}

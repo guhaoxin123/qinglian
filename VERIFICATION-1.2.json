@@ -1,0 +1,185 @@
+{
+  "apk": {
+    "bytes": 8197432,
+    "sha256": "6b7070935cc1a78c4a9596c5f6f9200d48d532633ff56057a4f7081a3aac295f",
+    "package": "io.ql.little",
+    "versionName": "1.2",
+    "versionCode": 3,
+    "minSdk": 24,
+    "targetSdk": 35,
+    "abi": "arm64-v8a",
+    "memoryPageSize": 4096,
+    "signingCertSha256": "0a9a6adfe1f9d72ea7acb819dbfb84723c427b10ab3128f7fff8517388eec951",
+    "verifiedSchemes": [
+      "v2",
+      "v3"
+    ],
+    "maxApkBytes": 15000000,
+    "externalCoreDownload": false
+  },
+  "native": {
+    "leaf": {
+      "upstreamCommit": "4cb248086c8a2b746ce11e977244a62f70b728cf",
+      "ciCommit": "fdaea5459ead68b29ca4ca86ed2426c4c01d56a6",
+      "runId": 47280888934,
+      "url": "https://github.com/guhaoxin123/qinglian/actions/runs/47280888934",
+      "artifactId": 15816375845,
+      "artifactSha256": "21d7a75640e7839915ea5142960b97be0d320134ca1d23f384343ea304d43d3b",
+      "coreSize": 3179952,
+      "coreSha256": "64bbf801f620447d69dd11021daa920ed19b9d8745aa77911016d90d00755263",
+      "cargoLockSha256": "64327bed594db3482ae67d91c63732625faaf6b4892df8e9e995f6a62317c6ea",
+      "rust": "1.94.0",
+      "ndk": "27.2.12479018",
+      "target": "aarch64-linux-android",
+      "androidApi": 24,
+      "features": "little",
+      "codecTests": 13,
+      "vpnStarted": false
+    },
+    "protocol": {
+      "run": 47479878232,
+      "commit": "d207620e37df3a068e415a3626052e580ac89889",
+      "artifact": 15916125428,
+      "bytes": 17744584,
+      "digest": "sha256:245b924ba097dbfb2226d2144a365f28956e18d5a28a49069e7395ebfd713db4",
+      "url": "https://github.com/guhaoxin123/qinglian/actions/runs/47479878232",
+      "upstreamCommit": "0455d0d28c4526937380505153e65a843d8612e8",
+      "sha256": "87eef2954e445189f9ccbd19dfc760774fa62d5b5693773981270b9398627645",
+      "go": "1.26.0",
+      "ndk": "27.2.12479018",
+      "api": 24,
+      "ordinaryTopLevelTests": 10,
+      "raceTopLevelTests": 10,
+      "goModuleSources": 55
+    }
+  },
+  "checks": {
+    "apkBytes": 8197432,
+    "apkSha256": "6b7070935cc1a78c4a9596c5f6f9200d48d532633ff56057a4f7081a3aac295f",
+    "apkEntries": 18,
+    "appBuildInputsMatched": 45,
+    "onlyPostBuildToolChange": "tools/testsrc/ProtocolNetworkTest.java (not packaged)",
+    "signerSha256": "0a9a6adfe1f9d72ea7acb819dbfb84723c427b10ab3128f7fff8517388eec951",
+    "secretScanPassed": true,
+    "fullAndPreviousLittleFilesUnchanged": true,
+    "offlineAssertionsPerRuntime": 538,
+    "runtimes": [
+      "OpenJDK 17",
+      "Android ART standalone shell"
+    ],
+    "leafConfigParsesPerRuntime": 10,
+    "protocolConfigParsesPerRuntime": 8,
+    "nativePolicyRejectionsPerRuntime": 2,
+    "privateProtocolConstructors": [
+      9,
+      9,
+      0,
+      106,
+      102
+    ],
+    "privateNativeRejected": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "privateSupportedStrict": [
+      6,
+      6,
+      329,
+      371,
+      415
+    ],
+    "privateSupportedWithOptIn": [
+      9,
+      9,
+      358,
+      401,
+      463
+    ],
+    "apkInstalled": false,
+    "uiTested": false,
+    "systemVpnStarted": false,
+    "tunEndToEndTested": false,
+    "appSettingsChanged": false
+  },
+  "network": {
+    "scope": "Standalone authenticated protocol bridge only; no Leaf runtime or system VPN",
+    "targets": [
+      "example.com:443 HTTPS HEAD with certificate and hostname verification",
+      "1.1.1.1:53 UDP DNS"
+    ],
+    "historicalInvalidTrustStoreRun": {
+      "tested": 18,
+      "httpsPassed": 0,
+      "udpDnsPassed": 17,
+      "vpnStarted": false,
+      "appStateChanged": false
+    },
+    "firstValidRun": {
+      "tested": 18,
+      "httpsPassed": 17,
+      "udpDnsPassed": 16,
+      "vpnStarted": false,
+      "appStateChanged": false
+    },
+    "targetedRetry": [
+      {
+        "fixture": 1,
+        "ordinal": 8,
+        "protocol": "tuic",
+        "requestedInsecure": true,
+        "https": "pass",
+        "udpDns": "pass"
+      },
+      {
+        "fixture": 2,
+        "ordinal": 8,
+        "protocol": "tuic",
+        "requestedInsecure": true,
+        "https": "pass",
+        "udpDns": "pass"
+      },
+      {
+        "tested": 2,
+        "httpsPassed": 2,
+        "udpDnsPassed": 2,
+        "vpnStarted": false,
+        "appStateChanged": false
+      }
+    ],
+    "nodesWithAtLeastOneHttpsAndDnsSuccess": 18,
+    "continuousOrOnePassSuccessClaim": false,
+    "realHy2SuccessTested": false
+  },
+  "security": {
+    "allowNodeRequestedInsecureDefault": false,
+    "requiresLocalConfirmation": true,
+    "ordinaryTlsUnaffected": true,
+    "httpsSubscriptionVerificationUnaffected": true,
+    "apkSignatureVerificationUnaffected": true,
+    "privateInputsPublished": false
+  },
+  "limitations": [
+    "No installation, UI or system VPN/TUN end-to-end test",
+    "Transient TUIC failures retained; no long-term stability or network switching evidence",
+    "No real HY2 network success record",
+    "Only 4 KiB arm64 devices enabled",
+    "Pins and source archives do not establish byte-for-byte reproducibility"
+  ],
+  "evidence": {
+    "verification/1.2/badging.txt": "36e2a94387dbea44cb6dea8c87d7a4e592dea1f7da7fed5b222b7c257224a97e",
+    "verification/1.2/build-source-sha256.json": "16d59558a6ff75340de3e07e932a8c659cca3dd162a0f314e9b67c20bfc469d3",
+    "verification/1.2/content-audit.json": "34f7cb69d8d6d4d0c6bcf09cfd83cdc63f8b7767c2c3e9ca8868c7c3ef349fae",
+    "verification/1.2/manifest.txt": "19a0ff1b58b23793ce01bc9a04b5c9bd260b98fadd2f2447ebe83fefbf190693",
+    "verification/1.2/network-test01.jsonl": "d62cdba38aa33d32fc4b4fe07d5818fd6d56e46c1fd458c2e9163657195e647c",
+    "verification/1.2/network-test02.jsonl": "2e460bf0ac47b15522dfbf9e9e9a3cb4ea2f9527ab8d47fe306cf007634706d4",
+    "verification/1.2/network-test03.jsonl": "9e1d30a9df1d8bf4fad78f848b76549281b56a5d3e259e81937c63b8171d0b76",
+    "verification/1.2/private-native-counts.log": "64158bb9a99907473ccbc5dbdc55b3913645e4873dcedd85b4b88442c85ef942",
+    "verification/1.2/private-parser-counts.log": "b9301868b4cb2b5a73e4ee874db6c982ac3e2f58f6d86d0fb8b6a34fec25cab6",
+    "verification/1.2/signature.txt": "9cfb6a8f9ab8d24acb7ab25bc9d0c94c9104b6eb40f2591dde080bc18ee85d1a",
+    "verification/1.2/tests.log": "134bb4ea691533f59b17f8a42e43bf2c361e5270f5050b559ecc807109346b72",
+    "verification/1.2/toolchain-sha256.txt": "df7b48b1753bc969297a2f0f25116a4b1d3be252133ee27e51f18f53099f7275"
+  }
+}

@@ -1,0 +1,72 @@
+../protocol-output/libprotocol.so: go1.26.0
+	path	github.com/metacubex/mihomo/littlebridge
+	mod	github.com/metacubex/mihomo	(devel)	
+	dep	github.com/RyuaNerin/go-krypto	v1.3.0	h1:smavTzSMAx8iuVlGb4pEwl9MD2qicqMzuXR2QWp2/Pg=
+	dep	github.com/Yawning/aez	v0.0.0-20211027044916-e49e68abd344	h1:cDVUiFo+npB0ZASqnw4q90ylaVAbnYyx0JYqK4YcGok=
+	dep	github.com/andybalholm/brotli	v1.1.1	h1:PR2pgnyFznKEugtsUo0xLdDop5SKXd5Qf5ysW+7XdTA=
+	dep	github.com/bahlo/generic-list-go	v0.2.0	h1:5sz/EEAK+ls5wF+NeqDpk5+iNdMDXrh3z3nPnH1Wvgk=
+	dep	github.com/ericlagergren/aegis	v0.0.0-20250325060835-cd0defd64358	h1:kXYqH/sL8dS/FdoFjr12ePjnLPorPo2FsnrHNuXSDyo=
+	dep	github.com/ericlagergren/polyval	v0.0.0-20220411101811-e25bc10ba391	h1:8j2RH289RJplhA6WfdaPqzg1MjH2K8wX5e0uhAxrw2g=
+	dep	github.com/ericlagergren/siv	v0.0.0-20220507050439-0b757b3aa5f1	h1:tlDMEdcPRQKBEz5nGDMvswiajqh7k8ogWRlhRwKy5mY=
+	dep	github.com/ericlagergren/subtle	v0.0.0-20220507045147-890d697da010	h1:fuGucgPk5dN6wzfnxl3D0D3rVLw4v2SbBT9jb4VnxzA=
+	dep	github.com/fsnotify/fsnotify	v1.9.0	h1:2Ml+OJNzbYCTzsxtv8vKSFD9PbJjmhYF14k/jKC7S9k=
+	dep	github.com/gaukas/godicttls	v0.0.4	h1:NlRaXb3J6hAnTmWdsEKb9bcSBD6BvcIjdGdeb0zfXbk=
+	dep	github.com/gobwas/httphead	v0.1.0	h1:exrUm0f4YX0L7EBwZHuCF4GDp8aJfVeBrlLQrs6NqWU=
+	dep	github.com/gobwas/pool	v0.2.1	h1:xfeeEhW7pwmX8nuLVlqbzVc7udMDrwetjEv+TZIz1og=
+	dep	github.com/gobwas/ws	v1.4.0	h1:CTaoG1tojrh4ucGPcoJFiAQUAsEWekEWvLy7GsVNqGs=
+	dep	github.com/gofrs/uuid/v5	v5.4.0	h1:EfbpCTjqMuGyq5ZJwxqzn3Cbr2d0rUZU7v5ycAk/e/0=
+	dep	github.com/klauspost/compress	v1.17.9	h1:6KIumPrER1LHsvBVuDa0r5xaG0Es51mhhB9BQB2qeMA=
+	dep	github.com/metacubex/ascon	v0.1.0	h1:6ZWxmXYszT1XXtwkf6nxfFhc/OTtQ9R3Vyj1jN32lGM=
+	dep	github.com/metacubex/bart	v0.29.0	h1:yVc/lLdDqn+7FShI0qUghStHl0/d3mn4EH/I5R5niKk=
+	dep	github.com/metacubex/blake3	v0.1.0	h1:KGnjh/56REO7U+cgZA8dnBhxdP7jByrG7hTP+bu6cqY=
+	dep	github.com/metacubex/chacha	v0.1.5	h1:fKWMb/5c7ZrY8Uoqi79PPFxl+qwR7X/q0OrsAubyX2M=
+	dep	github.com/metacubex/cpu	v0.1.2	h1:xJHPWLkGilSWm6vEvzz8Loe+UusODRkVnuXz96TWAZo=
+	dep	github.com/metacubex/fswatch	v0.1.1	h1:jqU7C/v+g0qc2RUFgmAOPoVvfl2BXXUXEumn6oQuxhU=
+	dep	github.com/metacubex/hkdf	v0.1.0	h1:fPA6VzXK8cU1foc/TOmGCDmSa7pZbxlnqhl3RNsthaA=
+	dep	github.com/metacubex/hpke	v0.1.0	h1:gu2jUNhraehWi0P/z5HX2md3d7L1FhPQE6/Q0E9r9xQ=
+	dep	github.com/metacubex/http	v0.1.8	h1:d91onDan2ZXYE8W/uAy5oFmXHH2xi1L7LbGPV5EmCM0=
+	dep	github.com/metacubex/jls-tls	v0.0.0-20260723084315-67adc0e2f796	h1:1iI4np/Dm1ztCfTW2LoN166O6n728HXMc11aIazYdps=
+	dep	github.com/metacubex/mlkem	v0.1.0	h1:wFClitonSFcmipzzQvax75beLQU+D7JuC+VK1RzSL8I=
+	dep	github.com/metacubex/qpack	v0.6.0	h1:YqClGIMOpiRYLjV1qOs483Od08MdPgRnHjt90FuaAKw=
+	dep	github.com/metacubex/quic-go	v0.61.1-0.20260727080200-2548683b76f4	h1:7oX6CpHVqoUXNyyt0MTuO5ywd1qVe1S1t3jXWMW7bYc=
+	dep	github.com/metacubex/randv2	v0.2.0	h1:uP38uBvV2SxYfLj53kuvAjbND4RUDfFJjwr4UigMiLs=
+	dep	github.com/metacubex/restls-client-go	v0.1.9	h1:QmLKwVFuAjB6rL9lQNKj8CuwHqGMJjV36oskeBPEtVs=
+	dep	github.com/metacubex/sing	v0.5.9	h1:R4JVFIHnkbRsvvrZs/sYAdoZ9K/P6DqlD8ZoSQAejFs=
+	dep	github.com/metacubex/sing-quic	v0.0.0-20260904234848-1c242664697a	h1:qZzQwtWDrPU1LXoMow0/iLHY3mb7uauS/mho8hYcenE=
+	dep	github.com/metacubex/sing-shadowsocks	v0.2.13	h1:PKmInHy9+4nY3FLhmKcWdASUBo9WZ/KrSPWjNpGaUTQ=
+	dep	github.com/metacubex/sing-vmess	v0.2.5	h1:m9Zt5I27lB9fmLMZfism9sH2LcnAfShZfwSkf6/KJoE=
+	dep	github.com/metacubex/tfo-go	v0.0.0-20261026151606-08d83ec08c84	h1:mWjqcMU28lJ1+J9lkk/INJ1TIJbYvtarrsYiLlmEo48=
+	dep	github.com/metacubex/tls	v0.1.9	h1:pcHJSwFeHNswF96Z5RQW+j5cmwI2AYPdsNumK6JJSls=
+	dep	github.com/metacubex/utls	v1.9.0-alpha.1	h1:0tE4Pi5eoGnhEvS+ZZvVhEpZh5Ugo2nDQM+69g4SFaM=
+	dep	github.com/miekg/dns	v1.1.63	h1:8M5aAw6OMZfFXTT7K5V0Eu5YiiL8l7nUAkyN6C9YwaY=
+	dep	github.com/mroth/weightedrand/v2	v2.1.0	h1:o1ascnB1CIVzsqlfArQQjeMy1U0NcIbBO5rfd5E/OeU=
+	dep	github.com/oasisprotocol/deoxysii	v0.0.0-20220228165953-2091330c22b7	h1:1102pQc2SEPp5+xrS26wEaeb26sZy6k9/ZXlZN+eXE4=
+	dep	github.com/openacid/low	v0.1.21	h1:Tr2GNu4N/+rGRYdOsEHOE89cxUIaDViZbVmKz29uKGo=
+	dep	github.com/samber/lo	v1.53.0	h1:t975lj2py4kJPQ6haz1QMgtId2gtmfktACxIXArw3HM=
+	dep	github.com/sina-ghaderi/poly1305	v0.0.0-20220724002748-c5926b03988b	h1:rXHg9GrUEtWZhEkrykicdND3VPjlVbYiLdX9J7gimS8=
+	dep	github.com/sina-ghaderi/rabaead	v0.0.0-20220730151906-ab6e06b96e8c	h1:DjKMC30y6yjG3IxDaeAj3PCoRr+IsO+bzyT+Se2m2Hk=
+	dep	github.com/sina-ghaderi/rabbitio	v0.0.0-20220730151941-9ce26f4f872e	h1:ur8uMsPIFG3i4Gi093BQITvwH9znsz2VUZmnmwHvpIo=
+	dep	github.com/sirupsen/logrus	v1.9.4	h1:TsZE7l11zFCLZnZ+teH4Umoq5BhEIfIzfRDZ1Uzql2w=
+	dep	gitlab.com/go-extension/aes-ccm	v0.0.0-20230221065045-e58665ef23c7	h1:UNrDfkQqiEYzdMlNsVvBYOAJWZjdktqFE9tQh5BT2+4=
+	dep	gitlab.com/yawning/bsaes.git	v0.0.0-20190805113838-0a714cd429ec	h1:FpfFs4EhNehiVfzQttTuxanPIT43FtkkCFypIod8LHo=
+	dep	golang.org/x/crypto	v0.33.0	h1:IOBPskki6Lysi0lo9qQvbxiQ+FvsCC/YWOecCHAixus=
+	dep	golang.org/x/exp	v0.0.0-20240904232852-e7e105dedf7e	h1:I88y4caeGeuDQxgdoFPUq097j7kNfw6uvuiNxUBfcBk=
+	dep	golang.org/x/net	v0.35.0	h1:T5GQRQb2y08kTAByq9L4/bz8cipCdA8FbRTXewonqY8=
+	dep	golang.org/x/sync	v0.11.0	h1:GGz8+XQP4FvTTrjZPzNKTMFtSXH80RAzG+5ghFPgK9w=
+	dep	golang.org/x/sys	v0.30.0	h1:QjkSwP/36a20jFYWkSue1YwXzLmsV5Gfq7Eiy72C1uc=
+	dep	golang.org/x/text	v0.22.0	h1:bofq7m3/HAFvbF51jz3Q9wLg3jkvSPuiZu/pD1XwgtM=
+	dep	google.golang.org/protobuf	v1.34.2
+	=>	github.com/metacubex/protobuf-go	v0.0.0-20260306035419-7ceee0674686	h1:PIXmYT2anQt9V8vdmwixtbIJxOpoPXJfIACHPjXEgnE=
+	
+	build	-buildmode=c-shared
+	build	-compiler=gc
+	build	-trimpath=true
+	build	DefaultGODEBUG=asynctimerchan=1,containermaxprocs=0,cryptocustomrand=1,decoratemappings=0,gotestjsonbuildtext=1,gotypesalias=0,httpcookiemaxnum=0,httplaxcontentlength=1,httpmuxgo121=1,httpservecontentkeepheaders=1,multipathtcp=0,panicnil=1,randseednop=0,rsa1024min=0,tls10server=1,tls3des=1,tlsmlkem=0,tlsrsakex=1,tlssecpmlkem=0,tlssha1=1,tlsunsafeekm=1,updatemaxprocs=0,urlmaxqueryparams=0,urlstrictcolons=0,winreadlinkvolume=0,winsymlink=0,x509keypairleaf=0,x509negativeserial=1,x509rsacrt=0,x509sha256skid=0,x509usepolicies=0
+	build	CGO_ENABLED=1
+	build	GOARCH=arm64
+	build	GOOS=android
+	build	GOARM64=v8.0
+	build	vcs=git
+	build	vcs.revision=d207620e37df3a068e415a3626052e580ac89889
+	build	vcs.time=2026-12-05T04:40:15Z
+	build	vcs.modified=true

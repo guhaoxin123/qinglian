@@ -6,3 +6,6 @@ build-*/
 core-build/
 native-output/
 native/tests/target/
+protocol-build/
+protocol-output/
+.*.tmpdir/

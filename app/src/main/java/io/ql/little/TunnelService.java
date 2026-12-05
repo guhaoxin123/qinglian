@@ -6,6 +6,7 @@ import android.os.*;
 import io.ql.little.core.*;
 import io.ql.little.sub.Json;
 import java.util.*;
+import static io.ql.little.core.I18n.t;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Dedicated :vpn process; no boot receiver, auto-reconnect, tests, or background start. */
@@ -17,8 +18,8 @@ public final class TunnelService extends VpnService {
   @Override public void handleMessage(Message m){if(m.what==QUERY&&m.replyTo!=null){Message out=Message.obtain(null,QUERY);Bundle b=new Bundle();b.putString("state",state);b.putString("error",error);b.putString("label",label);b.putLong("since",since);out.setData(b);try{m.replyTo.send(out);}catch(RemoteException ignored){}}}
  });
  private volatile String state="idle",error="",label="";private volatile long since;
- private boolean terminateScheduled;
- private volatile Thread worker;private volatile LeafBridge.Api api;private ParcelFileDescriptor tun;
+ private boolean terminateScheduled;private boolean insecureSession;
+ private volatile Thread worker;private volatile LeafBridge.Api api;private volatile ProtocolBridge.Api protocolApi;private ParcelFileDescriptor tun;
  private final AtomicBoolean cancelled=new AtomicBoolean();private int generation;private short runtime=1;private boolean foreground,closing;
  @Override public void onCreate(){super.onCreate();error=getSharedPreferences("vpn-status",MODE_PRIVATE).getString("last-error","");}
  @Override public IBinder onBind(Intent intent){if(intent!=null&&STATUS.equals(intent.getAction()))return messenger.getBinder();return super.onBind(intent);}
@@ -28,14 +29,20 @@ public final class TunnelService extends VpnService {
   if(!START.equals(intent.getAction()))return START_NOT_STICKY;
   if(!state.equals("idle")||terminateScheduled)return START_NOT_STICKY;
   state="starting";error="";cancelled.set(false);closing=false;int token=++generation;runtime=(short)(runtime==32767?1:runtime+1);
-  try{showNotification("正在启动");String config=intent.getStringExtra("config");label=intent.getStringExtra("label");if(label==null)label="已选节点";
+  try{Store snapshot=new Store(this);I18n.setLanguage(snapshot.language);insecureSession=false;showNotification(t("正在启动"));String config=intent.getStringExtra("config");label=intent.getStringExtra("label");if(label==null)label=t("已选节点");
    if(android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE)!=4096)throw new IllegalArgumentException("当前 Little 仅验证 4 KiB 内存页设备，16 KiB 暂未开放");
     if(config==null||config.length()>65536)throw new IllegalArgumentException("节点配置过大或无效");
    if(VpnService.prepare(this)!=null)throw new IllegalStateException("尚未取得 VPN 授权");
    ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
    for(Network net:cm.getAllNetworks()){NetworkCapabilities nc=cm.getNetworkCapabilities(net);if(nc!=null&&nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN))throw new IllegalStateException("请先手动断开其它 VPN，Little 不会抢占连接");}
-   Builder b=new Builder().setSession("轻连 Little").setMtu(1500).addAddress("172.29.0.1",30).addRoute("0.0.0.0",0);
-   Map<String,Object> parsed=Json.parseObject(config);Map<?,?> dns=(Map<?,?>)parsed.get("dns");String dnsIp=String.valueOf(((List<?>)dns.get("servers")).get(0));b.addDnsServer(dnsIp);
+   Builder b=new Builder().setSession(t("轻连 Little")).setMtu(1500).addAddress("172.29.0.1",30).addRoute("0.0.0.0",0);
+   Map<String,Object> parsed=Json.parseObject(config);
+    // The UI cannot import this permission from a subscription. Read its saved setting again.
+    boolean allowInsecure=snapshot.allowInsecure;Object declared=parsed.remove("littleAllowInsecure");if(!Boolean.valueOf(allowInsecure).equals(declared))throw new IllegalArgumentException("证书校验设置已改变，请重新连接");
+    insecureSession=false;final Object protocol=parsed.remove("littleProtocol");
+    if(protocol!=null){if(!(protocol instanceof Map))throw new IllegalArgumentException("协议配置无效");Map<String,Object> pc=(Map<String,Object>)protocol;insecureSession=Boolean.TRUE.equals(pc.get("SkipCertVerify"))||Boolean.TRUE.equals(pc.get("DisableSNI"));if(!Boolean.valueOf(allowInsecure).equals(pc.get("AllowInsecure")))throw new IllegalArgumentException("证书校验设置已改变，请重新连接");}
+    for(Object item:(List<?>)parsed.get("outbounds")){Map<?,?> out=(Map<?,?>)item;if("tls".equals(out.get("protocol"))&&Boolean.TRUE.equals(((Map<?,?>)out.get("settings")).get("insecure")) ){insecureSession=true;if(!allowInsecure)throw new IllegalArgumentException("未允许跳过证书校验");}}
+    Map<?,?> dns=(Map<?,?>)parsed.get("dns");String dnsIp=String.valueOf(((List<?>)dns.get("servers")).get(0));b.addDnsServer(dnsIp);
    // Excluding ONLY our own UID is the official Android loop-prevention mechanism.
    // Do not allowFamily(AF_INET6): Android blocks unconfigured IPv6, preventing leakage.
    b.addDisallowedApplication(getPackageName());b.setBlocking(false);if(Build.VERSION.SDK_INT>=29)b.setMetered(false);
@@ -44,13 +51,16 @@ public final class TunnelService extends VpnService {
    // Transfer a duplicate to Leaf; retain the Java descriptor only for emergency cleanup.
    ParcelFileDescriptor dup=ParcelFileDescriptor.dup(tun.getFileDescriptor());int fd=dup.detachFd();
    List<Object> inbounds=new ArrayList<>();inbounds.add(Data.obj("tag","tun","protocol","tun","settings",Data.obj("fd",fd,"auto",false,"mtu",1500,"tun2socks","smoltcp")));parsed.put("inbounds",inbounds);
-   final String nativeConfig=Data.json(parsed);final short id=runtime;
+   final short id=runtime;
    worker=new Thread(()->{
     boolean entered=false;int code=-1;
-    try{api=LeafBridge.load(getApplicationInfo().nativeLibraryDir);if(cancelled.get())return;entered=true;code=api.leaf_run_with_config_string(id,nativeConfig);}
+    try{if(cancelled.get())return;
+      if(protocol!=null){protocolApi=ProtocolBridge.load(getApplicationInfo().nativeLibraryDir);if(cancelled.get())return;byte[] random=new byte[32];new java.security.SecureRandom().nextBytes(random);StringBuilder secret=new StringBuilder(64);for(byte value:random)secret.append(String.format(Locale.ROOT,"%02x",value&255));Arrays.fill(random,(byte)0);int port=protocolApi.little_protocol_start(Data.json(protocol),secret.toString());if(port<=0){code=-30;return;}if(cancelled.get())return;TunnelConfig.replaceBridge(parsed,port,secret.toString());}
+      api=LeafBridge.load(getApplicationInfo().nativeLibraryDir);if(cancelled.get())return;entered=true;code=api.leaf_run_with_config_string(id,Data.json(parsed));}
     catch(Throwable e){code=-2;}
     finally{
-     // Leaf takes ownership once entered. On a loader/cancellation failure Java still owns fd.
+     try{if(protocolApi!=null)protocolApi.little_protocol_stop();}catch(Throwable ignored){}
+      // Leaf takes ownership once entered. On a loader/cancellation failure Java still owns fd.
      if(!entered)try{ParcelFileDescriptor.adoptFd(fd).close();}catch(Exception ignored){}
      final int result=code;main.post(()->{if(token!=generation)return;worker=null;finishTunnel(cancelled.get()?"":("内核已退出（代码 "+result+"）"));});
     }
@@ -60,14 +70,14 @@ public final class TunnelService extends VpnService {
  }
  private void monitorStart(int token,long deadline){
   new Thread(()->{boolean ready=false;try{if(api!=null)ready=LeafBridge.ready(api,runtime);}catch(Throwable ignored){}final boolean ok=ready;
-   main.post(()->{if(token!=generation||!state.equals("starting"))return;if(cancelled.get())return;if(ok){state="connected";since=SystemClock.elapsedRealtime();showNotification("隧道运行中 · "+label);}else if(SystemClock.elapsedRealtime()>deadline)stopTunnel("内核启动超时");else main.postDelayed(()->monitorStart(token,deadline),150);});
+   main.post(()->{if(token!=generation||!state.equals("starting"))return;if(cancelled.get())return;if(ok){state="connected";since=SystemClock.elapsedRealtime();showNotification((insecureSession?t("不校验证书 · "):"")+t("隧道运行中 · ")+label);}else if(SystemClock.elapsedRealtime()>deadline)stopTunnel("内核启动超时");else main.postDelayed(()->monitorStart(token,deadline),150);});
   },"little-ready").start();
  }
  private void stopTunnel(String why){
   if(state.equals("idle")){if(!why.isEmpty())error=why;stopSelf();return;}
-  if(closing)return;closing=true;cancelled.set(true);error=why;state="stopping";showNotification("正在断开");final int token=generation;final short id=runtime;
+  if(closing)return;closing=true;cancelled.set(true);error=why;state="stopping";showNotification(t("正在断开"));final int token=generation;final short id=runtime;
   // A queued stop can arrive before runtime registration. Retry until it appears or exits.
-  new Thread(()->{long end=SystemClock.elapsedRealtime()+5000;while(worker!=null&&SystemClock.elapsedRealtime()<end){try{if(api!=null)api.leaf_shutdown(id);}catch(Throwable ignored){}try{Thread.sleep(50);}catch(InterruptedException e){break;}}
+  new Thread(()->{long end=SystemClock.elapsedRealtime()+5000;while(worker!=null&&SystemClock.elapsedRealtime()<end){try{if(protocolApi!=null)protocolApi.little_protocol_stop();if(api!=null)api.leaf_shutdown(id);}catch(Throwable ignored){}try{Thread.sleep(50);}catch(InterruptedException e){break;}}
    main.post(()->{if(token!=generation)return;if(worker==null)finishTunnel(error);else{closeTun();removeNotification();stopSelf();android.os.Process.killProcess(android.os.Process.myPid());}});
   },"little-stop").start();
   // A native deadlock cannot keep the VPN interface alive indefinitely.
@@ -82,11 +92,11 @@ public final class TunnelService extends VpnService {
  }
  private void removeNotification(){if(foreground){stopForeground(true);foreground=false;}}
  private void showNotification(String text){
-  NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel("little_vpn","Little 连接状态",NotificationManager.IMPORTANCE_LOW));
+  NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel("little_vpn",t("Little 连接状态"),NotificationManager.IMPORTANCE_LOW));
   Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,"little_vpn"):new Notification.Builder(this);
   PendingIntent ui=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,TunnelService.class).setAction(STOP),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-  b.setSmallIcon(R.drawable.ic_little).setContentTitle("轻连 Little").setContentText(text).setOngoing(true).setContentIntent(ui).addAction(new Notification.Action.Builder(R.drawable.ic_little,"断开",stop).build());
+  b.setSmallIcon(R.drawable.ic_little).setContentTitle(t("轻连 Little")).setContentText(text).setOngoing(true).setContentIntent(ui).addAction(new Notification.Action.Builder(R.drawable.ic_little,t("断开"),stop).build());
   if(!foreground){if(Build.VERSION.SDK_INT>=34)startForeground(11,b.build(),android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);else startForeground(11,b.build());foreground=true;}else nm.notify(11,b.build());
  }
  @Override public void onRevoke(){stopTunnel("VPN 授权已撤销");}

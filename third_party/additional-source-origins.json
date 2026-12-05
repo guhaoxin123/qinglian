@@ -1,0 +1,29 @@
+[
+  {
+    "path": "third_party/jna-5.18.1-source.tar.gz",
+    "url": "https://codeload.github.com/java-native-access/jna/tar.gz/refs/tags/5.18.1",
+    "upstreamBytes": 117189568,
+    "upstreamSha256": "9af4d468a8b94def8c08761780766e919a0806d636b4c2ac55be0afe94cb8bb9",
+    "bytes": 44366971,
+    "sha256": "17b41ab26dc12f20a87c94cb7928a5b52d34e823c905ef2111f39a5937e843bb",
+    "excluded": [
+      "jna-5.18.1/dist/",
+      "jna-5.18.1/lib/native/",
+      "jna-5.18.1/jna.keystore"
+    ],
+    "retainedEntries": 1402,
+    "note": "Retains Java/native/libffi sources, build scripts, tests, licenses and documentation; excludes precompiled release/native jars and upstream public example keystore."
+  },
+  {
+    "path": "third_party/snakeyaml-2.5-sources.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.5/snakeyaml-2.5-sources.jar",
+    "bytes": 209697,
+    "sha256": "7a7d307ca9fe1663219a60045a8e5a113a69331566f9ebbe1d3b12c6781909ac"
+  },
+  {
+    "path": "third_party/snakeyaml-2.5.pom",
+    "url": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.5/snakeyaml-2.5.pom",
+    "bytes": 21032,
+    "sha256": "ba01ae7a744cb52fe8ecf3b023cbc32e0ccc8c6beef9f26de77a47808239447d"
+  }
+]

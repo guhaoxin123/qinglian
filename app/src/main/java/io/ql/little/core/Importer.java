@@ -9,8 +9,10 @@ public final class Importer {
  public static final int MAX_BYTES=2*1024*1024, MAX_NODES=5000;
  public static final class Result {
   public final List<Node> nodes=new ArrayList<>();public int invalid;public String format;
-  public int supported(){int n=0;for(Node x:nodes)if(LeafConfig.reason(x).isEmpty())n++;return n;}
-  public String summary(){return format+" · "+nodes.size()+" 个节点 · "+supported()+" 个兼容"+(invalid>0?" · "+invalid+" 项无效/无法解析":"");}
+  public int supported(){return supported(false);}
+   public int supported(boolean allowInsecure){int n=0;for(Node x:nodes)if(TunnelConfig.reason(x,allowInsecure).isEmpty())n++;return n;}
+  public String summary(){return summary(false);}
+   public String summary(boolean allowInsecure){return format+" · "+nodes.size()+" 个节点 · "+supported(allowInsecure)+" 个兼容"+(invalid>0?" · "+invalid+" 项无效/无法解析":"");}
  }
  private Importer(){}
  public static Result parse(String raw){
@@ -27,11 +29,11 @@ public final class Importer {
     String name=Data.text(m,"name","未命名"),type=Data.text(m,"type","unknown");Node n=new Node(type,name,Data.text(m,"server",""),Data.integer(m.get("port"),0));
     for(Map.Entry<?,?> e:m.entrySet()){String k=String.valueOf(e.getKey());if(Arrays.asList("name","type","server","port").contains(k))continue;n.opts.put(k,safeValue(e.getValue(),0,budget));}result.nodes.add(n);
    }catch(Exception e){result.invalid++;}}
-  }else if(fmt==SubParser.FMT_SURFBOARD){throw new IllegalArgumentException("Little 首版暂不支持 Surfboard，请导出为 Clash 或 URI");}
+  }else if(fmt==SubParser.FMT_SURFBOARD){result.format="Surfboard";SurfboardParser.Result r=SurfboardParser.parseResult(text);result.nodes.addAll(r.nodes);result.invalid=r.invalid;}
   else{String source=QlParser.hasWrapper(text)?QlParser.unwrap(text):text;List<String> links=QlParser.split(source);if(links.size()>MAX_NODES)throw new IllegalArgumentException("最多导入 5000 个节点");result.format=QlParser.hasWrapper(text)?"ql 混合":"URI / Base64";
    for(String link:links){try{Node n=V2rayUriParser.parseOne(link);if(n==null)result.invalid++;else result.nodes.add(n);}catch(RuntimeException e){result.invalid++;}}
   }
-  if(result.nodes.isEmpty())throw new IllegalArgumentException("未找到可解析节点；支持 Clash、URI、Base64、ql");
+  if(result.nodes.isEmpty())throw new IllegalArgumentException("未找到可解析节点；支持 Clash、Surfboard、URI、Base64、ql");
   if(result.nodes.size()>MAX_NODES)throw new IllegalArgumentException("最多导入 5000 个节点");
   return result;
  }

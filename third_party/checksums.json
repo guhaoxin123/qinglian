@@ -1,5 +1,10 @@
 [
   {
+    "path": "app/src/main/jniLibs/arm64-v8a/libprotocol.so",
+    "size": 17744584,
+    "sha256": "87eef2954e445189f9ccbd19dfc760774fa62d5b5693773981270b9398627645"
+  },
+  {
     "path": "app/src/main/jniLibs/arm64-v8a/libleaf.so",
     "size": 3179952,
     "sha256": "64bbf801f620447d69dd11021daa920ed19b9d8745aa77911016d90d00755263"

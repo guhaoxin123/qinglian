@@ -1,0 +1,6 @@
+PASS native load + 10 Leaf parses + 8 protocol parses + 2 native strict-policy rejections + byte bool/uint16 ABI; NO VPN, NO runtime start
+Private fixture 1: 9 protocol constructors accepted, 0 rejected; no network
+Private fixture 2: 9 protocol constructors accepted, 0 rejected; no network
+Private fixture 3: 0 protocol constructors accepted, 0 rejected; no network
+Private fixture 4: 106 protocol constructors accepted, 0 rejected; no network
+Private fixture 5: 102 protocol constructors accepted, 0 rejected; no network

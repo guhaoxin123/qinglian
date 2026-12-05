@@ -1,4 +1,13 @@
-轻连 Little 1.1 — bundled third-party components
+轻连 Little 1.2 — bundled third-party components
+
+The combined Little 1.2 application is distributed under GNU GPL version 3 or later (COPYING / GPL-3.0.txt), without warranty. Component copyrights and compatible upstream licenses are retained. Earlier release assets are unchanged.
+Corresponding source, build scripts, dependency locks and module sources: https://github.com/guhaoxin123/qinglian/releases/tag/little-v1.2
+For modified self-builds, replace the documented signing-certificate constant with your own certificate hash and sign with your own key; no vendor authorization is required.
+
+Restricted Mihomo adapters, copyright MetaCubeX/Mihomo contributors, GNU GPL v3.
+Source: https://github.com/MetaCubeX/mihomo/tree/0455d0d28c4526937380505153e65a843d8612e8
+Little modifications: restricted adapter staging plus a bounded authenticated local TCP/UDP bridge; app-owned exact-key configuration and local TLS-bypass authorization.
+Exact Go module sources and notices accompany the source release; PROTOCOL-DEPENDENCIES.txt contains notices for all 55 modules used by this build.
 
 Leaf 0.14.2, copyright eycorsican and Leaf contributors, Apache License 2.0.
 Source: https://github.com/eycorsican/leaf/tree/4cb248086c8a2b746ce11e977244a62f70b728cf
