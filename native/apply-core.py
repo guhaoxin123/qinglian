@@ -43,7 +43,18 @@ replace('Cargo.toml', 'opt-level = 3', 'opt-level = "z"')
 replace('Cargo.toml', '# codegen-units = 1', 'codegen-units = 1')
 replace('leaf-ffi/Cargo.toml', 'crate-type = ["staticlib", "dylib"]', 'crate-type = ["cdylib"]')
 replace('leaf-ffi/Cargo.toml', '[features]', '''[features]
-little = ["leaf/config-json", "leaf/inbound-tun", "leaf/outbound-direct", "leaf/outbound-drop", "leaf/outbound-chain", "leaf/outbound-shadowsocks", "leaf/outbound-vmess", "leaf/outbound-vless", "leaf/outbound-trojan", "leaf/outbound-socks", "leaf/outbound-tls", "leaf/outbound-ws", "leaf/ring-aead", "leaf/rustls-tls", "leaf/rustls-tls-ring"]''')
+little = ["leaf/config-json", "leaf/inbound-tun", "leaf/inbound-socks", "leaf/outbound-direct", "leaf/outbound-drop", "leaf/outbound-chain", "leaf/outbound-shadowsocks", "leaf/outbound-vmess", "leaf/outbound-vless", "leaf/outbound-trojan", "leaf/outbound-socks", "leaf/outbound-tls", "leaf/outbound-ws", "leaf/ring-aead", "leaf/rustls-tls", "leaf/rustls-tls-ring"]''')
+# Private diagnostics: disable SOCKS4/UDP and require authenticated loopback TCP.
+shutil.copyfile(base/'overrides/diagnostic-socks.rs', root/'leaf/src/proxy/socks/inbound/stream.rs')
+replace('leaf/src/app/inbound/manager.rs',
+    '                    let stream = Arc::new(socks::inbound::StreamHandler { username, password });\n                    let datagram = Arc::new(socks::inbound::DatagramHandler);',
+    '''                    if inbound.address != "127.0.0.1" || inbound.port == 0 || username.as_deref() != Some("little") || password.as_ref().map(|s| s.len()) != Some(64) {
+                        return Err(anyhow!("private diagnostics requires authenticated loopback TCP"));
+                    }
+                    let stream = Arc::new(socks::inbound::StreamHandler { username, password });''')
+replace('leaf/src/app/inbound/manager.rs',
+    '                        Some(stream),\n                        Some(datagram),\n                    ));\n                    handlers.insert(tag.clone(), handler);\n                }\n                #[cfg(feature = "inbound-http")]',
+    '                        Some(stream),\n                        None,\n                    ));\n                    handlers.insert(tag.clone(), handler);\n                }\n                #[cfg(feature = "inbound-http")]')
 # Optional, unused Reality repos are not needed even during dependency resolution.
 replace('leaf/Cargo.toml', '    "outbound-reality",\n', '')
 replace('leaf/Cargo.toml', 'outbound-reality = ["reality", "reality-rustls", "webpki-roots", "rustls-pemfile", "hex", "base64"]', 'outbound-reality = [] # deliberately unavailable in Little')

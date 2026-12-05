@@ -45,6 +45,11 @@ jobs:
           if [ ! -f native/tests/Cargo.lock ]; then cargo generate-lockfile --manifest-path native/tests/Cargo.toml; fi
           cargo test --locked --manifest-path native/tests/Cargo.toml 2>&1 | tee native-output/codec-tests.log
           cp native/tests/Cargo.lock native-output/codec-Cargo.lock
+      - name: Private diagnostic handshake tests (memory only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked --manifest-path core-build/Cargo.toml -p leaf --no-default-features --features config-json,inbound-tun,inbound-socks,outbound-direct,outbound-drop,outbound-chain,outbound-shadowsocks,outbound-vmess,outbound-vless,outbound-trojan,outbound-socks,outbound-tls,outbound-ws,ring-aead,rustls-tls,rustls-tls-ring little_diagnostics -- --test-threads=1 2>&1 | tee native-output/diagnostic-tests.log
       - name: Build minimal arm64 Android cdylib
         shell: bash
         run: |
