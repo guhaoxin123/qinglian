@@ -1,0 +1,51 @@
+{
+  "version": "1.3",
+  "versionCode": 4,
+  "package": "io.ql.little",
+  "apkBytes": 8205624,
+  "apkSha256": "85deec1b0a2f62ff2f8c3462238959d9d003f80590593e1f1ba6c5d702837c42",
+  "signerSha256": "0a9a6adfe1f9d72ea7acb819dbfb84723c427b10ab3128f7fff8517388eec951",
+  "signingSchemes": [
+    "v2",
+    "v3"
+  ],
+  "nativeInputsUnchangedFrom": "little-v1.2",
+  "platform": "arm64-v8a, API24+, 4 KiB pages",
+  "tests": {
+    "offlineAssertionsPerEnvironment": 538,
+    "subscriptionAssertionsPerEnvironment": 110,
+    "environments": [
+      "OpenJDK17",
+      "Android ART standalone"
+    ],
+    "androidStateAssertions": 48,
+    "nativePerEnvironment": {
+      "leafParses": 10,
+      "protocolParses": 8,
+      "strictPolicyRejections": 2
+    },
+    "networkScope": "localhost synthetic HTTP only; no real subscription downloads in 1.3 tests"
+  },
+  "automaticUpdate": {
+    "defaultEnabled": false,
+    "defaultHours": 24,
+    "hoursOptions": [
+      6,
+      12,
+      24
+    ],
+    "defaultNetwork": "unmetered",
+    "schedulerCheckHours": 1,
+    "preciseTiming": false,
+    "neverStartsOrStopsVpn": true,
+    "apkAutoUpgrade": false
+  },
+  "notVerified": [
+    "APK installation/upgrade UI lifecycle",
+    "Real JobScheduler start/stop, reboot restoration and OEM background limits",
+    "System VPN/TUN end-to-end",
+    "Long-running network stability"
+  ],
+  "evidence": "verification/1.3/",
+  "previousEvidence": "RELEASE-1.2.md"
+}

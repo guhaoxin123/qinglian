@@ -39,11 +39,13 @@ sh tools/test-offline.sh /data/local/tmp/your-build/qinglian-little/build-TIMEST
 
 OfflineTest：合成 URI/Base64/ql/Clash/Surfboard、中英界面映射、严格参数类型/别名、权限与资源边界。NativeConfigTest：JNA/Leaf/协议库加载，10 份 Leaf 配置语法解析、8 份扩展协议构造器、2 份原生权限拒绝，以及不存在 runtime 的 readiness / shutdown ABI。
 
-test-offline.sh 分别在 OpenJDK 与 Android ART standalone shell 进程运行，不安装 APK、不启动 Activity/VPN、不运行 Leaf、不连接真实节点。协议原生检查会创建适配器后立即关闭，未建立出站连接。假 TUN fd 只做语法检查，不打开/关闭。
+SubscriptionUpdateTest：110 项合成迁移、默认设置、间隔/时钟回退、过期结果、删除/手动更新冲突、失败保留、选择不自动替代、双语、HTTP 重定向/限额/取消/超时与真实 localhost HTTP 检查，在 OpenJDK 与 Android ART 各执行一次。AndroidStateTest：48 项 ART-only 原子文件保存/回滚/旧备份恢复、主线程写入与 JobInfo 构造检查，使用新建的虚构目录，不调度真实任务。
+
+test-offline.sh 分别在 OpenJDK 与 Android ART standalone shell 进程运行，不安装 APK、不启动 Activity/VPN、不运行 Leaf、不连接真实节点。新增下载检查只访问 localhost，不访问用户订阅。协议原生检查会创建适配器后立即关闭，未建立出站连接。假 TUN fd 只做语法检查，不打开/关闭。
 
 ProtocolNetworkTest 是额外显式执行的测试工具，不打包进 APK：读取本机私有测试目录中的前两份订阅，经应用相同的协议库及随机鉴权 loopback 桥接发出固定 example.com:443 HTTPS HEAD 与 1.1.1.1:53 DNS 请求；HTTPS 目标仍严格校验证书。需要 --allow-node-requested-insecure 参数，仅准许节点要求的例外；不修改应用设置、不启动 TUN/VPN，只输出协议/序号/结果。未经用户授权不执行；结果不能替代系统 VPN 端到端测试。
 
-未覆盖：安装/真实 UI 生命周期、系统授权/通知、TUN 端到端、真实节点断线恢复、网络切换、其它 Android 版本。独立协议桥接真实节点测试结果见 RELEASE-1.2.md，不代表系统 VPN 已验证。1.1 重编后的 Leaf ELF LOAD 对齐已为 16384，但没有 16 KiB 真机验证，仍保留 4 KiB 设备限制，连接前检查，不在未验证页大小设备上建立 VPN。仍保留预发布标记，不能把离线 PASS 当作端到端连接通过。
+未覆盖：安装/真实 UI 生命周期、JobScheduler 调度/停止/重启恢复/Doze 与厂商后台限制、系统授权/通知、TUN 端到端、真实节点断线恢复、网络切换、其它 Android 版本。独立协议桥接真实节点测试结果见 RELEASE-1.2.md，不代表系统 VPN 已验证。1.1 重编后的 Leaf ELF LOAD 对齐已为 16384，但没有 16 KiB 真机验证，仍保留 4 KiB 设备限制，连接前检查，不在未验证页大小设备上建立 VPN。仍保留预发布标记，不能把离线 PASS 当作端到端连接通过。
 
 ## Little 原生核心重编
 
@@ -58,3 +60,7 @@ VLESS 测试为 native/tests/ 的 13 项内存内合成测试：无 flow 请求�
 新增 `native/protocol/prepare.py` 将固定 Mihomo 提交与本仓库桥接代码组合为受限包，见 `native/protocol/README.md`。工作流 `.github/workflows/little-protocol.yml` 使用 Go 1.26.0 / NDK 27.2.12479018 / API 24 构建 Android arm64 c-shared，执行普通与 race 本地 TCP/UDP/TLS 回环测试。固定上游归档、Go 模块锁、55 个依赖模块对应源码、各模块许可及 CI 证据均随源码提供；最终 libprotocol.so SHA-256 见 third_party/checksums.json。此版本组合分发遵守 GPLv3。
 
 已固定主要源码、工具版本与依赖，但 CI 系统镜像/apt 仍不是完全封存环境，未做两次独立逐字节重建比对；不宣称完全可复现或系统 VPN 端到端验证。
+
+## Little 1.3 后台订阅更新
+
+仅 Java/manifest/UI 与测试改动，Leaf、协议桥接和所有固定依赖及签名 pin 与 1.2 字节一致。新增 RECEIVE_BOOT_COMPLETED 仅满足持久化 JobScheduler 要求；没有开机 VPN receiver。SubscriptionJob 由 BIND_JOB_SERVICE 系统签名权限保护，运行于 UI 进程；:vpn 仍独立，不在 JobService 中调用。JobInfo extras 仅记录间隔、网络偏好、schema，URL 保存在应用私有配置中。实际后台执行仍需安装后验证，不能将 JobInfo 构造测试写成系统任务已通过。

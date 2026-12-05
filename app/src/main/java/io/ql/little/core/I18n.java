@@ -40,7 +40,7 @@ public final class I18n {
   EN.put("系统拒绝启动，请重新打开应用后再试","The system refused to start the service. Reopen the app and try again.");
   EN.put("请先添加一个订阅","Add a subscription first");
   EN.put("添加订阅","Add subscription");
-  EN.put("订阅解析失败，请刷新或重新导入","Unable to parse the subscription. Refresh or import it again.");
+  EN.put("订阅解析失败，请更新或重新导入","Unable to parse the subscription. Update or import it again.");
   EN.put("搜索节点名称 / 协议","Search node name / protocol");
   EN.put(" · 不校验证书"," · Certificate unchecked");
   EN.put(" · 不兼容"," · Incompatible");
@@ -55,7 +55,7 @@ public final class I18n {
   EN.put("订阅 URL 已保存在应用私有目录","Subscription URL saved in private app storage");
   EN.put("\n更新：","\nUpdated: ");
   EN.put("使用此订阅","Use this subscription");
-  EN.put("刷新","Refresh");
+  EN.put("更新","Update");
   EN.put("删除","Delete");
   EN.put("删除订阅？","Delete subscription?");
   EN.put("仅删除 Little 内的「","Delete only “");
@@ -70,16 +70,16 @@ public final class I18n {
   EN.put("继续","Continue");
   EN.put("最多保存 20 个订阅","At most 20 subscriptions can be saved");
   EN.put("确认导入","Confirm import");
-  EN.put("确认刷新","Confirm refresh");
+  EN.put("确认更新","Confirm update");
   EN.put("\n\n不兼容节点会保留并标明原因。Little 不导入 Clash 规则/代理组。","\n\nIncompatible nodes are retained with a reason. Little does not import Clash rules or proxy groups.");
   EN.put("\n此订阅没有兼容节点，保存后仍无法连接。","\nThis subscription has no compatible nodes. Saving it will not make it connectable.");
   EN.put("保存","Save");
-  EN.put("订阅已改变，请重新刷新","The subscription changed. Please refresh again.");
+  EN.put("订阅已改变，请重新更新","The subscription changed. Please update again.");
   EN.put("订阅 ","Subscription ");
   EN.put("读取订阅失败；未修改原订阅。请检查地址、证书与网络后重试。","Unable to read the subscription; the original was not changed. Check the URL, certificate and network, then retry.");
   EN.put("保存失败，已尝试恢复原有数据：","Save failed; attempted to restore previous data: ");
   EN.put("基础设置","Basic settings");
-  EN.put("全局代理；不含规则数据库、测速、广告、壁纸、加密订阅、分应用代理、自动更新。","Global proxy only. No rule database, speed tests, ads, wallpapers, encrypted subscriptions, per-app routing or automatic updates.");
+  EN.put("全局代理；不含规则数据库、测速、广告、壁纸、加密订阅、分应用代理或 App 自动升级。","Global proxy only. No rule database, speed tests, ads, wallpapers, encrypted subscriptions, per-app routing or automatic app upgrades.");
   EN.put("局域网直连","Bypass local networks");
   EN.put("允许节点跳过证书校验","Allow nodes to skip certificate verification");
   EN.put("默认关闭。仅允许节点自身要求的跳过校验或 TUIC 禁用 SNI；不会关闭其他节点、HTTPS 订阅或 APK 签名的校验。修改前请先断开连接。","Off by default. Only honors a node's requested bypass or TUIC disable-SNI. Other nodes, HTTPS subscriptions and APK signatures remain verified. Disconnect before changing this setting.");
@@ -91,7 +91,7 @@ public final class I18n {
   EN.put("DNS 已保存，下次连接生效","DNS saved; takes effect on the next connection");
   EN.put("请输入有效的 IPv4 DNS 地址","Enter a valid IPv4 DNS address");
   EN.put("允许连接状态通知","Allow connection notifications");
-  EN.put("轻连 Little 1.2","Qinglian Little 1.2");
+  EN.put("轻连 Little 1.3","Qinglian Little 1.3");
   EN.put("io.ql.little · arm64-v8a · Android 7+ / 4 KiB 页\nLeaf + 精简协议核心，全部内置无需下载。\n与轻连完整版的数据和发行通道独立。","io.ql.little · arm64-v8a · Android 7+ / 4 KiB pages\nLeaf + restricted protocol core, built in; no downloads needed.\nData and releases are separate from the full Qinglian app.");
   EN.put("TLS 默认校验证书；设置可显式允许节点要求的例外。\nDNS 查询为普通 UDP，网络可见；IPv6 阻断。\n不会自动开启 VPN，不导入完整版数据。","TLS verifies certificates by default; settings can explicitly allow node-requested exceptions.\nDNS uses ordinary UDP, visible to the network; IPv6 is blocked.\nNo automatic VPN startup or full-app data import.");
   EN.put("源码与发行版","Source and releases");
@@ -220,6 +220,31 @@ public final class I18n {
   EN.put("协议桥接未就绪","Protocol bridge is not ready");
   EN.put("语言 / Language","Language / 语言");
   EN.put("跟随系统","Follow system");
+  EN.put("节点列表已更新，请重新选择","The node list changed. Select a node again.");
+  EN.put("订阅自动更新","Automatic subscription updates");
+  EN.put("自动更新：开启（点击关闭）","Auto-update: On (tap to disable)");
+  EN.put("自动更新：关闭（点击开启）","Auto-update: Off (tap to enable)");
+  EN.put("开启订阅自动更新？","Enable automatic subscription updates?");
+  EN.put("将定期访问已保存的 HTTP(S) 订阅地址并保存有效节点，可能使用网络流量。HTTP 地址仍为明文。失败或返回内容需确认时保留旧节点；不会连接、断开 VPN 或升级 App。确定开启？","Periodically fetch saved HTTP(S) subscriptions and save valid nodes. This uses network data; HTTP remains unencrypted. Existing nodes are kept on failure or when review is needed. This never connects or disconnects VPN, or upgrades the app. Enable?");
+  EN.put("开启","Enable");
+  EN.put("更新间隔：","Update interval: ");
+  EN.put("更新间隔","Update interval");
+  EN.put("每 6 小时","Every 6 hours");
+  EN.put("每 12 小时","Every 12 hours");
+  EN.put("每 24 小时","Every 24 hours");
+  EN.put("自动更新网络：仅不计费网络","Auto-update network: Unmetered only");
+  EN.put("自动更新网络：任何网络","Auto-update network: Any network");
+  EN.put("自动更新网络","Auto-update network");
+  EN.put("仅不计费网络（通常为 Wi-Fi）","Unmetered only (usually Wi-Fi)");
+  EN.put("任何网络（可能消耗移动流量）","Any network (may use mobile data)");
+  EN.put("默认关闭，每 24 小时、仅不计费网络。只更新 URL 订阅，本地导入不自动更新。Android 省电或强行停止可能延后或暂停任务；更新不打断当前连接。已选节点若被移除，下次连接前需重新选择。","Off by default; every 24 hours on unmetered networks only. Only URL subscriptions are updated, not local imports. Android battery limits or force-stop may delay or pause jobs. Updates do not interrupt the current connection. If the selected node is removed, select another before reconnecting.");
+  EN.put("系统未接受自动更新任务，请重新设置后再试","The system did not accept the update job. Adjust the setting and try again.");
+  EN.put("自动检查：","Auto-check: ");
+  EN.put("已自动更新","Updated automatically");
+  EN.put("已检查，无变化","Checked; no change");
+  EN.put("需手动更新确认，已保留旧节点","Manual update review required; existing nodes kept");
+  EN.put("更新失败，已保留旧节点","Update failed; existing nodes kept");
+  EN.put("尚未自动检查","Not automatically checked yet");
  }
  public static void setLanguage(String value){language=Arrays.asList("auto","zh","en").contains(value)?value:"auto";}
  public static boolean english(){return language.equals("en")||(language.equals("auto")&&!Locale.getDefault().getLanguage().equals("zh"));}
