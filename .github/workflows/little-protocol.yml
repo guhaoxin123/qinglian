@@ -1,0 +1,76 @@
+name: Little minimal protocol trial
+on:
+  workflow_dispatch:
+  push:
+    branches: [little]
+    paths:
+      - '.github/workflows/little-protocol.yml'
+      - 'native/protocol/**'
+      - 'third_party/mihomo-0455d0d-source.tar.gz'
+permissions:
+  contents: read
+jobs:
+  protocol:
+    if: github.ref == 'refs/heads/little'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NDK_VERSION: '27.2.12479018'
+      GOTOOLCHAIN: local
+      CGO_ENABLED: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
+        with:
+          go-version: '1.26.0'
+          cache: false
+      - name: Stage pinned upstream and restricted adapters
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p protocol-build protocol-output
+          echo 'a6a5542bbe4e53d3ded82cf21f8dd31185cb3c2da1dbb223f07c05b97a1bf905  third_party/mihomo-0455d0d-source.tar.gz' | sha256sum -c -
+          tar -xzf third_party/mihomo-0455d0d-source.tar.gz -C protocol-build --strip-components=1
+          python3 native/protocol/prepare.py protocol-build
+          cp protocol-build/little-stage.json protocol-output/
+          go version | tee protocol-output/toolchain.txt
+          printf 'source_commit=%s\nndk_version=%s\n' "$GITHUB_SHA" "$NDK_VERSION" >> protocol-output/toolchain.txt
+      - name: Synthetic configuration tests without proxy connections
+        shell: bash
+        working-directory: protocol-build
+        run: |
+          set -euo pipefail
+          go test -mod=readonly ./littlebridge -count=1 -timeout=120s -v 2>&1 | tee ../protocol-output/tests.log
+      - name: Build Android arm64 shared protocol library
+        shell: bash
+        working-directory: protocol-build
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
+          export TOOLS="$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64"
+          export CC="$TOOLS/bin/aarch64-linux-android24-clang"
+          export CXX="$TOOLS/bin/aarch64-linux-android24-clang++"
+          export GOOS=android GOARCH=arm64
+          go build -mod=readonly -buildmode=c-shared -trimpath -ldflags='-s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384,-z,common-page-size=16384' -o ../protocol-output/libprotocol.so ./littlebridge 2>&1 | tee ../protocol-output/build.log
+          "$TOOLS/bin/llvm-readelf" -h -l -d ../protocol-output/libprotocol.so > ../protocol-output/elf.txt
+          "$TOOLS/bin/llvm-nm" -D --defined-only ../protocol-output/libprotocol.so > ../protocol-output/symbols.txt
+          go version -m ../protocol-output/libprotocol.so > ../protocol-output/modules.txt
+          go list -mod=readonly -deps ./littlebridge > ../protocol-output/packages.txt
+          cp go.mod go.sum ../protocol-output/
+          python3 - <<'PY'
+          import hashlib,json,pathlib,zlib
+          p=pathlib.Path('../protocol-output/libprotocol.so'); b=p.read_bytes()
+          info={'bytes':len(b),'deflate9_bytes':len(zlib.compress(b,9))-6,'sha256':hashlib.sha256(b).hexdigest(),'note':'library estimate, not final APK size'}
+          print(json.dumps(info));pathlib.Path('../protocol-output/size.json').write_text(json.dumps(info,indent=2)+'\n')
+          PY
+          sha256sum ../protocol-output/libprotocol.so > ../protocol-output/SHA256SUMS
+      - name: Preserve build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: little-protocol-arm64
+          path: protocol-output/
+          if-no-files-found: error
+          retention-days: 30
