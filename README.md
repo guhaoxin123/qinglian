@@ -1,4 +1,4 @@
-# 轻连 Little 1.4
+# 轻连 Little 1.5
 
 面向小体积的独立精简版：**包名 `io.ql.little`，仅 arm64-v8a，最低 Android 7 / API 24、4 KiB 内存页设备**。应用内置 Leaf 和受限 Mihomo 协议核心，无需首次运行下载核心。APK 硬上限 15,000,000 字节。保留中文、英文及跟随系统的语言选项。
 
@@ -14,6 +14,7 @@
 - 可选订阅自动更新：默认关闭，6/12/24 小时，默认 24 小时、仅不计费网络；中文/英文控制及状态说明。
 - 分应用排除：搜索应用名称/包名、勾选绕过 VPN，保存在本机，下次手动连接生效。
 - 手动节点下载测速和出口 IP 检测：明确通过当前节点，无直连回退，不保存结果。
+- 应用更新：默认每天前台检查 Little 专属版本，手动确认下载与系统安装，可关闭自动检查。
 - 私有目录原子保存；独立数据和独立发行通道，不读取/迁移轻连完整版数据。
 
 ## 协议范围
@@ -33,6 +34,14 @@ UDP/DNS 需节点支持；显式 udp=false 会被拒绝。标准 VLESS 仍走 Le
 不支持 Reality、XHTTP、WireGuard、SSR、SS 插件/SS2022、自定义证书文件、Age 加密订阅及未列出的协议选项。未知参数不静默降级；仅接受明确无功能的导出占位参数（如空 pcs、quicSecurity=none），非空证书 pin 仍拒绝。
 
 Clash 和 Surfboard **只导入节点**，不执行规则、代理组、providers、脚本或远程内核配置。
+
+## 应用更新（1.5 新增）
+
+**设置 → 应用更新**：默认开启“自动检查 Little 更新”；每 24 小时在主界面前台检查一次，也可点击手动检查。只查 little-v* 标签和对应 Little APK（含预发布），不使用标准版 latest，不安装完整版。发现新版提示查看，**不自动下载、不静默安装、不启动 VPN**。下载前确认，之后校验大小、SHA-256、包名、版本递增和原签名，再由 Android 安装界面确认；Android 8+ 可能需要你允许本应用安装更新，返回后再次点击安装。
+
+- 请求公开 GitHub API/发行资产，Little 自身固定排除 VPN，应用更新**直连系统网络**；GitHub/CDN 可能看到直连 IP。不能访问时提示失败，不携带 token、订阅或节点信息，不绕过 HTTPS 验证。
+- 检查至多 200 条发行记录、45 秒；APK 上限 15,000,000 字节、300 秒。若通道数据不完整/扫描上限/校验失败则拒绝更新，不回退标准版。
+- 可取消，离开页面取消未完成工作；缓存位于私有目录，恢复与每次安装前重验。安装仍需手动确认；没有后台下载服务、开机 APK 任务或精确定时保证。
 
 ## 订阅自动更新
 
@@ -61,14 +70,14 @@ Clash 和 Surfboard **只导入节点**，不执行规则、代理组、provider
 - Little 自身 UID 不进入隧道，避免内核连接循环；订阅下载和核心引导 DNS 走系统网络。DNS 为普通 UDP，不提供 DoH/DoT，不能宣传“DNS 全程加密”。
 - TLS 默认校验证书。“允许节点跳过证书校验”默认关闭，开启前确认风险；只允许节点自身要求的 skip-cert-verify 或 TUIC disable-sni，不把普通节点变为不安全。连接通知显示风险。HTTPS 订阅及 APK 签名验证不受此开关影响。HTTP 订阅先提示风险；HTTPS 重定向到 HTTP 会拒绝。
 - 每份订阅最多 2 MiB/5000 节点，最多 20 份，总原文 20 MiB；YAML 安全构造器并限制别名、深度和节点预算。
-- 不含自动连接、开机启动 VPN、App 自动升级、遥测、广告、壁纸、IPSec/IKEv2/L2TP、完整规则数据库、自动批量测速或按应用指定不同节点。
+- 不含自动连接、开机启动 VPN、静默 App 升级、遥测、广告、壁纸、IPSec/IKEv2/L2TP、完整规则数据库、自动批量测速或按应用指定不同节点。
 - 连接前检测其它 VPN 并拒绝抢占。断开/启动失败会结束自己的 :vpn 进程以回收描述符；不会操作完整版进程。
 - 发布源码和 APK 不包含用户订阅、节点凭据或签名私钥。CI 只使用虚构配置与本地回环；本机私有订阅检查只记录数量/结果，不上传原文。
 
 ## 下载、源码与构建
 
-- [Little 1.4 预发布](https://github.com/guhaoxin123/qinglian/releases/tag/little-v1.4)
+- [Little 1.5 预发布](https://github.com/guhaoxin123/qinglian/releases/tag/little-v1.5)
 - [little 分支](https://github.com/guhaoxin123/qinglian/tree/little)
-- [构建与依赖](BUILD.md)、[版本说明](RELEASE-1.4.md)、[许可及来源](third_party/README.md)
+- [构建与依赖](BUILD.md)、[版本说明](RELEASE-1.5.md)、[许可及来源](third_party/README.md)
 
 Little 发布使用 little-v* 标签和 qinglian-little_* 资产名，标记 prerelease / make_latest=false，**不占用完整版 /releases/latest**。每次正式发布 Little 改动时，同步提交对应源码及 APK/源码压缩包；已发布版本不原地换包。

@@ -76,3 +76,14 @@ Feature14Test：98 项合成配置迁移/排除上限和摘要、双语、IP 字
 CI 对生产 Leaf crate 执行 6 项 `little_diagnostics` 合成测试，并重跑 13 项标准 VLESS codec 测试。新 Leaf 3,190,224 字节，SHA256 `f9e7d81d78d8092b4b9beac0b6f0c61c1fe866460a92a3c93a53500d4d900cb0`，锁与协议库/JNA/SnakeYAML 未变。证据见 `native/evidence/1.4/` 和 `verification/1.4/`，旧原生证据和 `provenance-1.1.json` 保留。
 
 本次没有安装 APK、读取真实应用清单、启动系统 VPN/真实订阅任务或访问真实测速/IP 服务，未验证系统分应用路由、UI 生命周期和端到端公网测速。上述 PASS 不等于这些场景已通过；版本继续标记预发布。
+
+
+## Little 1.5 应用更新
+
+仅 Java/manifest/UI 与测试变化，五个固定二进制输入与 1.4 完全一致。新增 REQUEST_INSTALL_PACKAGES 和非导出、只读 grant-only provider；没有外部存储写入权限、安装服务或自启动 VPN。原包名及签名 pin 保留。
+
+Update15Test 在 JVM / ART 各 121 项：Little 标签/资产/数值版本、预发布隔离、分页扫描边界、15 MB/JSON/下载限额、严格 HTTPS 起源、重定向、长度/摘要、取消/超时及英文映射。UpdateCacheTest 各 77 项：独立虚构缓存的恢复、哈希、不可变文件、保留/安装租约、路径及符号链接。UpdateProviderTest 在 ART 33 项：只读描述符、查询及无效 URI/写入/路径/符号链接拒绝，不注册 provider 或授予真实 URI。UpdateSignatureTest 为 JVM 44 项：真实公开证书及虚构 PackageManager，模拟 API24/27/28/35，校验包名、版本和签名。不宣称真实 PackageManager/安装器通过。
+
+原有每环境 538+110+98+19 项、11+8 份原生构造及 2 项严格拒绝、50 项 ART 状态回归均通过；日志见 verification/1.5/。没有安装/升级 APK、打开 UI、启动真实 VPN 或连接真实节点。
+
+UpdatePublicProbe 是需显式 --public-github-download 参数的独立公网传输工具，默认离线脚本仅编译、不运行。此次尝试中 ART 进程被系统结束（137），备用 JDK 缺少信任根（trustAnchors）；**公网端到端应用更新未验证成功**，没有降低 TLS 安全要求。发布资产的独立公开下载哈希核验不等于应用内更新/安装 UI 通过。

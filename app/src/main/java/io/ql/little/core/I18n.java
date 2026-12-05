@@ -298,6 +298,17 @@ public final class I18n {
   EN.put("IP 检测响应无效","Invalid IP-check response");
   EN.put("测速响应无效","Invalid speed-test response");
   EN.put("测速数据提前结束","Speed-test data ended early");
+  EN.put("轻连 Little 1.5","Qinglian Little 1.5");
+  EN.put("应用更新","App updates");
+  EN.put("自动检查 Little 新版","Automatically check for Little updates");
+  EN.put("更新设置保存失败","Unable to save update settings");
+  EN.put("默认开启。打开应用时每 24 小时最多检查一次 Little 发行通道（含预发布）；不在后台下载。GitHub 可看到直连 IP，不上传订阅或节点。下载需确认，校验通过后仍由系统确认安装；不升级成标准版。","On by default. Check the Little channel (including prereleases) at most once per 24 hours when opening the app; no background downloads. GitHub sees your direct IP, but no subscriptions or nodes are uploaded. Download requires confirmation; verified installation still requires Android confirmation. Never switches to the standard app.");
+  EN.put("检查 / 下载应用更新","Check / download app updates");
+  EN.put("发现 Little 新版：","New Little version: ");
+  EN.put("来自 Little 专属 GitHub 发行通道，可能为预发布。查看后确认下载；不会自动安装或开启 VPN。","From the Little-only GitHub release channel; may be a prerelease. Review and confirm the download. No automatic installation or VPN connection.");
+  EN.put("稍后","Later");
+  EN.put("查看更新","View update");
+  EN.put("全局代理，支持应用排除、测速、IP 检测和应用更新；不含规则数据库、广告、壁纸或加密订阅。","Global proxy with app exclusions, speed tests, IP checks and app updates. No rule database, ads, wallpapers or encrypted subscriptions.");
  }
  public static void setLanguage(String value){language=Arrays.asList("auto","zh","en").contains(value)?value:"auto";}
  public static boolean english(){return language.equals("en")||(language.equals("auto")&&!Locale.getDefault().getLanguage().equals("zh"));}

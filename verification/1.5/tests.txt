@@ -1,0 +1,23 @@
+warning: [options] bootstrap class path not set in conjunction with -source 8
+Note: /data/local/tmp/little15-check02/tools/testsrc/AndroidStateTest.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 warning
+PASS 538 offline assertions; no network/VPN/runtime used
+PASS 110 subscription assertions; synthetic model/transport + localhost HTTP only; no APK/jobs/VPN/private data
+Update15Test: 121 checks passed; injected synthetic HTTPS, no real network/install/VPN
+UpdateCacheTest: 77 checks passed; synthetic fixtures, no network/install/VPN
+PASS 98 feature-1.4 assertions; synthetic policy, bounded parser, loopback authentication/cancel/deadline only; NO public network or VPN
+PASS 19 native diagnostic assertions; Java-to-Rust HMAC/SOCKS5, fixed targets, explicit routing to localhost mock, TLS downgrade rejection and shutdown; NO TUN, real nodes or public traffic
+PASS native load + 11 Leaf parses + 8 protocol parses + 2 native strict-policy rejections + byte bool/uint16 ABI; NO VPN, NO runtime start
+PASS 538 offline assertions; no network/VPN/runtime used
+PASS 110 subscription assertions; synthetic model/transport + localhost HTTP only; no APK/jobs/VPN/private data
+Update15Test: 121 checks passed; injected synthetic HTTPS, no real network/install/VPN
+UpdateCacheTest: 77 checks passed; synthetic fixtures, no network/install/VPN
+PASS 98 feature-1.4 assertions; synthetic policy, bounded parser, loopback authentication/cancel/deadline only; NO public network or VPN
+PASS 19 native diagnostic assertions; Java-to-Rust HMAC/SOCKS5, fixed targets, explicit routing to localhost mock, TLS downgrade rejection and shutdown; NO TUN, real nodes or public traffic
+UpdateProviderTest: 33 checks passed; isolated ART cache/provider, no registration/grants/install/VPN
+PASS 50 Android state assertions; isolated synthetic AtomicFile/JobInfo only; no APK, scheduled job, real subscription or VPN
+PASS native load + 11 Leaf parses + 8 protocol parses + 2 native strict-policy rejections + byte bool/uint16 ABI; NO VPN, NO runtime start
+warning: [options] bootstrap class path not set in conjunction with -source 8
+1 warning
+UpdateSignatureTest: 44 checks passed; real public cert, synthetic PackageManager (no app/VPN)

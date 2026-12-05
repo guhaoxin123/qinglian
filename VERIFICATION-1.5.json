@@ -1,0 +1,113 @@
+{
+  "version": "1.5",
+  "versionCode": 6,
+  "package": "io.ql.little",
+  "apkBytes": 8246584,
+  "apkSha256": "823eb925cea05b7ff994fbd6108edadf4a8ada7d863018531698928adc48a74b",
+  "signerSha256": "0a9a6adfe1f9d72ea7acb819dbfb84723c427b10ab3128f7fff8517388eec951",
+  "signingSchemes": [
+    "v2",
+    "v3"
+  ],
+  "platform": "arm64-v8a, API24+, 4 KiB pages",
+  "native": {
+    "leafBytes": 3190224,
+    "leafSha256": "f9e7d81d78d8092b4b9beac0b6f0c61c1fe866460a92a3c93a53500d4d900cb0",
+    "provenance": "native/provenance.json",
+    "otherFixedBinaryInputsUnchangedFrom": "little-v1.3",
+    "allFixedBinaryInputsUnchangedFrom": "little-v1.4"
+  },
+  "tests": {
+    "offlineAssertionsPerEnvironment": 538,
+    "subscriptionAssertionsPerEnvironment": 110,
+    "feature14AssertionsPerEnvironment": 98,
+    "diagnosticNativeAssertionsPerEnvironment": 19,
+    "environments": [
+      "OpenJDK17",
+      "Android ART standalone"
+    ],
+    "androidStateAssertions": 50,
+    "nativePerEnvironment": {
+      "leafParses": 11,
+      "protocolParses": 8,
+      "strictPolicyRejections": 2
+    },
+    "networkScope": "Synthetic data, localhost HTTP/SOCKS5 and no-TUN Leaf only; mock never resolves or connects external domains. No real subscriptions, VPN, installed-app inventory or public diagnostic service requests.",
+    "updatePolicyAssertionsPerEnvironment": 121,
+    "updateCacheAssertionsPerEnvironment": 77,
+    "androidProviderAssertions": 33,
+    "syntheticPackageManagerSignatureAssertions": 44
+  },
+  "appExclusions": {
+    "default": [],
+    "maxPackages": 500,
+    "localOnly": true,
+    "nextManualConnection": true,
+    "sharedUidBypassesTogether": true,
+    "systemLockdownMayBlock": true,
+    "currentAndroidUserOnly": true
+  },
+  "diagnostics": {
+    "manualConsentEachTime": true,
+    "currentNodeOnly": true,
+    "directFallback": false,
+    "httpsTargets": [
+      "www.cloudflare.com",
+      "speed.cloudflare.com",
+      "api.ipify.org"
+    ],
+    "loopbackAuthentication": "Random challenge / HMAC-SHA256 server proof, then RFC1929 with per-session 256-bit secret",
+    "downloadBytes": 10485760,
+    "downloadDeadlineMs": 10000,
+    "ipDeadlineMs": 20000,
+    "foregroundOnly": true,
+    "persistResults": false,
+    "fullLeakTest": false
+  },
+  "automaticUpdate": {
+    "defaultEnabled": false,
+    "defaultHours": 24,
+    "hoursOptions": [
+      6,
+      12,
+      24
+    ],
+    "defaultNetwork": "unmetered",
+    "schedulerCheckHours": 1,
+    "preciseTiming": false,
+    "neverStartsOrStopsVpn": true,
+    "apkAutoUpgrade": false
+  },
+  "notVerified": [
+    "APK installation/upgrade and real UI lifecycle",
+    "System per-app VPN routing / shared UID / lockdown / uninstall-reinstall",
+    "System VPN/TUN end-to-end",
+    "Real public speed/IP services or node speed accuracy",
+    "Real JobScheduler execution/reboot restoration/OEM background limits",
+    "Long-running stability and other Android devices",
+    "Real application GitHub update checks/download, install permissions and system installer"
+  ],
+  "evidence": "verification/1.5/",
+  "previousEvidence": "RELEASE-1.4.md",
+  "appUpdates": {
+    "defaultEnabled": true,
+    "foregroundIntervalHours": 24,
+    "channel": "Little only, including prereleases",
+    "maxMetadataPages": 10,
+    "perPage": 20,
+    "maxApkBytes": 15000000,
+    "autoDownload": false,
+    "silentInstall": false,
+    "systemInstallConfirmation": true,
+    "verifiedFields": [
+      "size",
+      "SHA-256",
+      "package",
+      "versionCode and versionName",
+      "original signer"
+    ],
+    "directSystemNetwork": true,
+    "publicTransportProbe": "not passed: standalone ART killed (137); fallback JDK missing trust anchors",
+    "realInstalledAppTest": false
+  }
+}
