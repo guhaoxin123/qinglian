@@ -5,6 +5,7 @@ import (
  "io"
  "net"
  "net/netip"
+ "strconv"
  "sync/atomic"
  "testing"
  "time"
@@ -26,7 +27,7 @@ func (a *loopAdapter) ListenPacketContext(ctx context.Context,md *C.Metadata)(C.
  if !md.DstIP.IsLoopback(){return nil,errConfig}
  p,e:=net.ListenPacket("udp4","127.0.0.1:0");if e!=nil{return nil,e};return O.NewPacketConn(p,a),nil
 }
-func portString(p uint16)string{return netip.AddrPortFrom(netip.MustParseAddr("127.0.0.1"),p).String()[10:]}
+func portString(p uint16)string{return strconv.Itoa(int(p))}
 func closeWithin(t *testing.T,b *bridge){t.Helper();done:=make(chan struct{});go func(){b.close();close(done)}();select{case <-done:case <-time.After(3*time.Second):t.Fatal("bridge stop stuck")}}
 func TestLoopbackTCP(t *testing.T){
  listener,e:=net.Listen("tcp4","127.0.0.1:0");if e!=nil{t.Fatal(e)};defer listener.Close()
