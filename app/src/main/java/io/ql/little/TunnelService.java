@@ -15,9 +15,10 @@ public final class TunnelService extends VpnService {
  public static final int QUERY=1;
  private final Handler main=new Handler(Looper.getMainLooper());
  private final Messenger messenger=new Messenger(new Handler(Looper.getMainLooper()){
-  @Override public void handleMessage(Message m){if(m.what==QUERY&&m.replyTo!=null){Message out=Message.obtain(null,QUERY);Bundle b=new Bundle();b.putString("state",state);b.putString("error",error);b.putString("label",label);b.putLong("since",since);out.setData(b);try{m.replyTo.send(out);}catch(RemoteException ignored){}}}
+  @Override public void handleMessage(Message m){if(m.what==QUERY&&m.replyTo!=null&&m.sendingUid==android.os.Process.myUid()){Message out=Message.obtain(null,QUERY);Bundle b=new Bundle();b.putString("state",state);b.putString("error",error);b.putString("label",label);b.putLong("since",since);if(state.equals("connected")){b.putInt("diagnosticPort",diagnosticPort);b.putString("diagnosticSecret",diagnosticSecret);b.putString("diagnosticSession",diagnosticSession);}out.setData(b);try{m.replyTo.send(out);}catch(RemoteException ignored){}}}
  });
  private volatile String state="idle",error="",label="";private volatile long since;
+ private int diagnosticPort;private String diagnosticSecret="",diagnosticSession="";
  private boolean terminateScheduled;private boolean insecureSession;
  private volatile Thread worker;private volatile LeafBridge.Api api;private volatile ProtocolBridge.Api protocolApi;private ParcelFileDescriptor tun;
  private final AtomicBoolean cancelled=new AtomicBoolean();private int generation;private short runtime=1;private boolean foreground,closing;
@@ -37,20 +38,25 @@ public final class TunnelService extends VpnService {
    for(Network net:cm.getAllNetworks()){NetworkCapabilities nc=cm.getNetworkCapabilities(net);if(nc!=null&&nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN))throw new IllegalStateException("请先手动断开其它 VPN，Little 不会抢占连接");}
    Builder b=new Builder().setSession(t("轻连 Little")).setMtu(1500).addAddress("172.29.0.1",30).addRoute("0.0.0.0",0);
    Map<String,Object> parsed=Json.parseObject(config);
+    if(!AppExclusions.fingerprint(snapshot.excludedApps).equals(parsed.remove("littleExcluded")))throw new IllegalArgumentException("应用排除设置已改变，请重新连接");
     // The UI cannot import this permission from a subscription. Read its saved setting again.
     boolean allowInsecure=snapshot.allowInsecure;Object declared=parsed.remove("littleAllowInsecure");if(!Boolean.valueOf(allowInsecure).equals(declared))throw new IllegalArgumentException("证书校验设置已改变，请重新连接");
     insecureSession=false;final Object protocol=parsed.remove("littleProtocol");
     if(protocol!=null){if(!(protocol instanceof Map))throw new IllegalArgumentException("协议配置无效");Map<String,Object> pc=(Map<String,Object>)protocol;insecureSession=Boolean.TRUE.equals(pc.get("SkipCertVerify"))||Boolean.TRUE.equals(pc.get("DisableSNI"));if(!Boolean.valueOf(allowInsecure).equals(pc.get("AllowInsecure")))throw new IllegalArgumentException("证书校验设置已改变，请重新连接");}
     for(Object item:(List<?>)parsed.get("outbounds")){Map<?,?> out=(Map<?,?>)item;if("tls".equals(out.get("protocol"))&&Boolean.TRUE.equals(((Map<?,?>)out.get("settings")).get("insecure")) ){insecureSession=true;if(!allowInsecure)throw new IllegalArgumentException("未允许跳过证书校验");}}
     Map<?,?> dns=(Map<?,?>)parsed.get("dns");String dnsIp=String.valueOf(((List<?>)dns.get("servers")).get(0));b.addDnsServer(dnsIp);
-   // Excluding ONLY our own UID is the official Android loop-prevention mechanism.
+   // Always exclude our own UID to prevent native-socket loops; selected packages bypass too.
    // Do not allowFamily(AF_INET6): Android blocks unconfigured IPv6, preventing leakage.
-   b.addDisallowedApplication(getPackageName());b.setBlocking(false);if(Build.VERSION.SDK_INT>=29)b.setMetered(false);
+   b.addDisallowedApplication(getPackageName());for(String pkg:snapshot.excludedApps){try{b.addDisallowedApplication(pkg);}catch(android.content.pm.PackageManager.NameNotFoundException missing){/* Retain missing package selection for reinstalls, but skip this session. */}}b.setBlocking(false);if(Build.VERSION.SDK_INT>=29)b.setMetered(false);
    PendingIntent ui=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);b.setConfigureIntent(ui);
-   tun=b.establish();if(tun==null)throw new IllegalStateException("系统未建立 VPN 接口");
+   byte[] diagnosticRandom=new byte[32];new java.security.SecureRandom().nextBytes(diagnosticRandom);diagnosticSecret=Data.hex(diagnosticRandom);Arrays.fill(diagnosticRandom,(byte)0);diagnosticSession=UUID.randomUUID().toString();
+    // Native Leaf binds next; a HMAC challenge detects a squatter before exposing credentials.
+    try(java.net.ServerSocket reserve=new java.net.ServerSocket(0,1,java.net.InetAddress.getByName("127.0.0.1"))){diagnosticPort=reserve.getLocalPort();}
+    TunnelConfig.routeDiagnostics(parsed);
+    tun=b.establish();if(tun==null)throw new IllegalStateException("系统未建立 VPN 接口");
    // Transfer a duplicate to Leaf; retain the Java descriptor only for emergency cleanup.
    ParcelFileDescriptor dup=ParcelFileDescriptor.dup(tun.getFileDescriptor());int fd=dup.detachFd();
-   List<Object> inbounds=new ArrayList<>();inbounds.add(Data.obj("tag","tun","protocol","tun","settings",Data.obj("fd",fd,"auto",false,"mtu",1500,"tun2socks","smoltcp")));parsed.put("inbounds",inbounds);
+   List<Object> inbounds=new ArrayList<>();inbounds.add(Data.obj("tag","tun","protocol","tun","settings",Data.obj("fd",fd,"auto",false,"mtu",1500,"tun2socks","smoltcp")));inbounds.add(TunnelConfig.diagnosticInbound(diagnosticPort,diagnosticSecret));parsed.put("inbounds",inbounds);
    final short id=runtime;
    worker=new Thread(()->{
     boolean entered=false;int code=-1;
@@ -83,7 +89,7 @@ public final class TunnelService extends VpnService {
   // A native deadlock cannot keep the VPN interface alive indefinitely.
   main.postDelayed(()->{if(token==generation&&state.equals("stopping")&&worker!=null){closeTun();removeNotification();stopSelf();android.os.Process.killProcess(android.os.Process.myPid());}},6000);
  }
- private void closeTun(){if(tun!=null){try{tun.close();}catch(Exception ignored){}tun=null;}}
+ private void closeTun(){diagnosticPort=0;diagnosticSecret="";diagnosticSession="";if(tun!=null){try{tun.close();}catch(Exception ignored){}tun=null;}}
  private void finishTunnel(String why){closeTun();state="stopping";since=0;if(why!=null&&!why.isEmpty())error=why;closing=false;removeNotification();
   // A C startup error can occur before tun takes ownership; never close an fd twice.
   // End only this dedicated process after EVERY session so the OS reclaims any unowned fd.

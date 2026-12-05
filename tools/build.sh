@@ -26,8 +26,8 @@ cp "$SRC"/jniLibs/arm64-v8a/*.so "$OUT/apk/lib/arm64-v8a/"
 : "${KEYSTORE:?Set KEYSTORE to a signing key; never include the key in source}"
 : "${KEYSTORE_PASSWORD:?Set KEYSTORE_PASSWORD}"
 export KEYSTORE_PASSWORD
-"$J/java" -jar "$TC/apksigner.jar" sign --ks "$KEYSTORE" --ks-type JKS --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$OUT/qinglian-little_1.3-arm64.apk" "$OUT/unsigned.apk"
-"$J/java" -jar "$TC/apksigner.jar" verify --verbose --print-certs "$OUT/qinglian-little_1.3-arm64.apk"
-BYTES=$(wc -c < "$OUT/qinglian-little_1.3-arm64.apk")
+"$J/java" -jar "$TC/apksigner.jar" sign --ks "$KEYSTORE" --ks-type JKS --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$OUT/qinglian-little_1.4-arm64.apk" "$OUT/unsigned.apk"
+"$J/java" -jar "$TC/apksigner.jar" verify --verbose --print-certs "$OUT/qinglian-little_1.4-arm64.apk"
+BYTES=$(wc -c < "$OUT/qinglian-little_1.4-arm64.apk")
 [ "$BYTES" -le 15000000 ] || { echo "APK exceeds 15 MB target" >&2; exit 1; }
-printf '%s\n' "$OUT/qinglian-little_1.3-arm64.apk"
+printf '%s\n' "$OUT/qinglian-little_1.4-arm64.apk"

@@ -37,11 +37,11 @@ sh tools/test-offline.sh /data/local/tmp/your-build/qinglian-little/build-TIMEST
 
 ## 测试边界
 
-OfflineTest：合成 URI/Base64/ql/Clash/Surfboard、中英界面映射、严格参数类型/别名、权限与资源边界。NativeConfigTest：JNA/Leaf/协议库加载，10 份 Leaf 配置语法解析、8 份扩展协议构造器、2 份原生权限拒绝，以及不存在 runtime 的 readiness / shutdown ABI。
+OfflineTest：合成 URI/Base64/ql/Clash/Surfboard、中英界面映射、严格参数类型/别名、权限与资源边界。NativeConfigTest：JNA/Leaf/协议库加载，11 份 Leaf 配置语法解析（含受限检测入口）、8 份扩展协议构造器、2 份原生权限拒绝，以及不存在 runtime 的 readiness / shutdown ABI。
 
-SubscriptionUpdateTest：110 项合成迁移、默认设置、间隔/时钟回退、过期结果、删除/手动更新冲突、失败保留、选择不自动替代、双语、HTTP 重定向/限额/取消/超时与真实 localhost HTTP 检查，在 OpenJDK 与 Android ART 各执行一次。AndroidStateTest：48 项 ART-only 原子文件保存/回滚/旧备份恢复、主线程写入与 JobInfo 构造检查，使用新建的虚构目录，不调度真实任务。
+SubscriptionUpdateTest：110 项合成迁移、默认设置、间隔/时钟回退、过期结果、删除/手动更新冲突、失败保留、选择不自动替代、双语、HTTP 重定向/限额/取消/超时与真实 localhost HTTP 检查，在 OpenJDK 与 Android ART 各执行一次。AndroidStateTest：50 项 ART-only 原子文件保存/回滚/旧备份恢复、主线程写入与 JobInfo 构造检查，使用新建的虚构目录，不调度真实任务。
 
-test-offline.sh 分别在 OpenJDK 与 Android ART standalone shell 进程运行，不安装 APK、不启动 Activity/VPN、不运行 Leaf、不连接真实节点。新增下载检查只访问 localhost，不访问用户订阅。协议原生检查会创建适配器后立即关闭，未建立出站连接。假 TUN fd 只做语法检查，不打开/关闭。
+test-offline.sh 分别在 OpenJDK 与 Android ART standalone shell 进程运行，不安装 APK、不启动 Activity/系统 VPN、不连接真实节点。下载检查只访问 localhost，不访问用户订阅。1.4 的 DiagnosticNativeTest 显式在测试进程启动无 TUN 的 Leaf，仅向 localhost 虚构 SOCKS 节点转发并关闭；固定外部域名仅作为请求字段，mock 不解析或连接它们。NativeConfigTest 的扩展协议构造器仅创建后立即关闭，不建立出站连接；假 TUN fd 只做语法检查，不打开/关闭。
 
 ProtocolNetworkTest 是额外显式执行的测试工具，不打包进 APK：读取本机私有测试目录中的前两份订阅，经应用相同的协议库及随机鉴权 loopback 桥接发出固定 example.com:443 HTTPS HEAD 与 1.1.1.1:53 DNS 请求；HTTPS 目标仍严格校验证书。需要 --allow-node-requested-insecure 参数，仅准许节点要求的例外；不修改应用设置、不启动 TUN/VPN，只输出协议/序号/结果。未经用户授权不执行；结果不能替代系统 VPN 端到端测试。
 
@@ -64,3 +64,15 @@ VLESS 测试为 native/tests/ 的 13 项内存内合成测试：无 flow 请求�
 ## Little 1.3 后台订阅更新
 
 仅 Java/manifest/UI 与测试改动，Leaf、协议桥接和所有固定依赖及签名 pin 与 1.2 字节一致。新增 RECEIVE_BOOT_COMPLETED 仅满足持久化 JobScheduler 要求；没有开机 VPN receiver。SubscriptionJob 由 BIND_JOB_SERVICE 系统签名权限保护，运行于 UI 进程；:vpn 仍独立，不在 JobService 中调用。JobInfo extras 仅记录间隔、网络偏好、schema，URL 保存在应用私有配置中。实际后台执行仍需安装后验证，不能将 JobInfo 构造测试写成系统任务已通过。
+
+## Little 1.4 应用排除与节点检测
+
+新增 `AppExclusions` / `AppBypassDialog`，本机保存包名，使用 Android VpnService.Builder.addDisallowedApplication；旧配置没有该字段时不额外排除。上限 500，严格包名校验，配置摘要在 VPN 授权返回与服务启动时再次核对，防止旧请求套用新策略；无效保存通过 AtomicFile 快照回滚。`QUERY_ALL_PACKAGES` 只供选择器使用，不采集或上传清单。
+
+Little 自身 UID 固定排除；`Diagnostics` 先以 32 字节随机挑战验证 loopback 服务的 HMAC-SHA256 证明，再发送每会话 256 位随机凭据完成 RFC1929 鉴权，避免预留端口重绑定间隙被抢占时泄露密码。Leaf `inbound-socks` 在 Little feature 下替换成固定域名/443/TCP 的私有实现，不接受 SOCKS4、无认证或 UDP；仅绑定 127.0.0.1。显式 inboundTag 路由优先指向 proxy；Java 在该流上建立严格校验主机名的 TLS，不使用系统代理/默认路由回退、不跟随重定向。Java/原生两侧限制目标；每次鉴权限时 5 秒、同时最多 16 个。
+
+Feature14Test：98 项合成配置迁移/排除上限和摘要、双语、IP 字面量、HTTP framing/响应边界、真实 loopback 双向鉴权与取消/超时测试，OpenJDK 和 ART 各一次。DiagnosticNativeTest：每种运行时各 19 项 Java→Rust 鉴权/三个固定目标/错误会话/UDP和任意目标拒绝、明确路由到本地 mock、TLS 明文降级拒绝与核心关闭。前述 538+110 项和 50 项 ART 状态回归仍保留。
+
+CI 对生产 Leaf crate 执行 6 项 `little_diagnostics` 合成测试，并重跑 13 项标准 VLESS codec 测试。新 Leaf 3,190,224 字节，SHA256 `f9e7d81d78d8092b4b9beac0b6f0c61c1fe866460a92a3c93a53500d4d900cb0`，锁与协议库/JNA/SnakeYAML 未变。证据见 `native/evidence/1.4/` 和 `verification/1.4/`，旧原生证据和 `provenance-1.1.json` 保留。
+
+本次没有安装 APK、读取真实应用清单、启动系统 VPN/真实订阅任务或访问真实测速/IP 服务，未验证系统分应用路由、UI 生命周期和端到端公网测速。上述 PASS 不等于这些场景已通过；版本继续标记预发布。

@@ -1,0 +1,10 @@
+0000000000138d64 T leaf_get_last_active
+0000000000139430 T leaf_get_since_last_active
+0000000000139b28 T leaf_health_check
+000000000013a3d0 T leaf_reload
+000000000013a998 T leaf_run
+000000000013aa10 T leaf_run_with_config_string
+000000000013aa88 T leaf_run_with_options
+000000000013ab64 T leaf_shutdown
+000000000013af2c T leaf_test_config
+000000000013af98 T leaf_test_outbounds

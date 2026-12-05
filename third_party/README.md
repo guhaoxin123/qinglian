@@ -1,6 +1,6 @@
 # 固定依赖与来源
 
-Little 1.2 组合发行版遵守 GPL v3 or later（根目录 COPYING），保留各组件原有许可和版权。无担保。自建时可修改 LittleApp.CERT 并使用自己的签名，无需原作者授权；原签名私钥不包含在源码中。
+Little 1.4 组合发行版遵守 GPL v3 or later（根目录 COPYING），保留各组件原有许可和版权。无担保。自建时可修改 LittleApp.CERT 并使用自己的签名，无需原作者授权；原签名私钥不包含在源码中。
 
 新增 `libprotocol.so` 通过受限适配器实现 VLESS 扩展、TUIC、HY2；其上游完整源码归档 `mihomo-0455d0d-source.tar.gz`、集成改动 `native/protocol/src/`、构建脚本、Go 锁及证据均在此源码中。
 
@@ -13,7 +13,7 @@ Little 1.2 组合发行版遵守 GPL v3 or later（根目录 COPYING），保留
 | JNA 5.18.1 | https://repo.maven.apache.org/maven2/net/java/dev/jna/jna/5.18.1/jna-5.18.1.aar ；选择 Apache-2.0 授权，含 libffi MIT-style |
 | SnakeYAML 2.5 | https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.5/snakeyaml-2.5.jar ；Apache-2.0 |
 
-Leaf 固定提交 4cb248086c8a2b746ce11e977244a62f70b728cf；1.1 使用本项目从该源码重编的 arm64 cdylib，不是上游未修改的预编译二进制。native/apply-core.py 与 native/overrides/ 修正标准 VLESS TCP/UDP 帧（无 flow、正确处理响应附加字段/分片/长度/错误），裁剪未使用的 endpoint，未提供 Reality/Vision。配套 leaf.h 与原始源码归档 leaf-0.14.2-source.tar.gz 均保留。
+Leaf 固定提交 4cb248086c8a2b746ce11e977244a62f70b728cf；1.1 使用本项目从该源码重编的 arm64 cdylib，不是上游未修改的预编译二进制。native/apply-core.py 与 native/overrides/ 修正标准 VLESS TCP/UDP 帧（无 flow、正确处理响应附加字段/分片/长度/错误），裁剪未使用的 endpoint，未提供 Reality/Vision。配套 leaf.h 与原始源码归档 leaf-0.14.2-source.tar.gz 均保留。1.4 在相同锁定源码/依赖上增加最小 inbound-socks feature，替换为 `native/overrides/diagnostic-socks.rs` 的私有检测通道：loopback、双向鉴权、固定 HTTPS 目标；不开放通用代理监听。新证据在 `native/evidence/1.4/`，旧证据保留。
 
 源码归档 SHA-256：f59a9997bca4c600e88733f5f7beb70ab286efecc094dfe14bf793854fcb6a12。
 

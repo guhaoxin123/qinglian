@@ -1,0 +1,18 @@
+{
+  "upstreamCommit": "4cb248086c8a2b746ce11e977244a62f70b728cf",
+  "ciCommit": "fdaea5459ead68b29ca4ca86ed2426c4c01d56a6",
+  "runId": 47280888934,
+  "url": "https://github.com/guhaoxin123/qinglian/actions/runs/47280888934",
+  "artifactId": 15816375845,
+  "artifactSha256": "21d7a75640e7839915ea5142960b97be0d320134ca1d23f384343ea304d43d3b",
+  "coreSize": 3179952,
+  "coreSha256": "64bbf801f620447d69dd11021daa920ed19b9d8745aa77911016d90d00755263",
+  "cargoLockSha256": "64327bed594db3482ae67d91c63732625faaf6b4892df8e9e995f6a62317c6ea",
+  "rust": "1.94.0",
+  "ndk": "27.2.12479018",
+  "target": "aarch64-linux-android",
+  "androidApi": 24,
+  "features": "little",
+  "codecTests": 13,
+  "vpnStarted": false
+}

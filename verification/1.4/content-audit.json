@@ -1,0 +1,10 @@
+{
+  "apkBytes": 8226104,
+  "apkSha256": "081f6e4b8538f3e5b50caf431b11688c236e97722107a97ab2c73e44c6bb9492",
+  "apkEntries": 18,
+  "appBuildInputsMatched": 58,
+  "postBuildAppOrToolChanges": false,
+  "signerSha256": "0a9a6adfe1f9d72ea7acb819dbfb84723c427b10ab3128f7fff8517388eec951",
+  "secretScanPassed": true,
+  "fullAndPreviousLittleFilesUnchanged": true
+}

@@ -6,8 +6,8 @@
   },
   {
     "path": "app/src/main/jniLibs/arm64-v8a/libleaf.so",
-    "size": 3179952,
-    "sha256": "64bbf801f620447d69dd11021daa920ed19b9d8745aa77911016d90d00755263"
+    "size": 3190224,
+    "sha256": "f9e7d81d78d8092b4b9beac0b6f0c61c1fe866460a92a3c93a53500d4d900cb0"
   },
   {
     "path": "app/src/main/jniLibs/arm64-v8a/libjnidispatch.so",
