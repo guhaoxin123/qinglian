@@ -8,6 +8,11 @@ public final class UpdatePolicy {
     public static final String REPO = "https://github.com/guhaoxin123/qinglian";
     public static final String HOME = "https://github.com/guhaoxin123";
     public static final String API = "https://api.github.com/repos/guhaoxin123/qinglian/releases/latest";
+    /** Mirror prefixes change transport only; bytes must still match the GitHub digest and the original signer. */
+    public static final String MIRROR_1 = "https://ghfast.top/";
+    public static final String MIRROR_2 = "https://gh-proxy.com/";
+    public static final String MIRROR_API = "https://cdn.gh-proxy.com/";
+    public static final String[] MIRRORS = {MIRROR_1, MIRROR_2};
     public static final long MAX_APK = 100L * 1024 * 1024;
     public static final class Release {
         public final String version, url, digest, notes;
@@ -42,8 +47,30 @@ public final class UpdatePolicy {
         try {
             URI u = new URI(url); String h = u.getHost();
             return "https".equals(u.getScheme()) && u.getUserInfo() == null && (u.getPort() == -1 || u.getPort() == 443)
+                    && u.getFragment() == null
                     && ("github.com".equals(h) || "release-assets.githubusercontent.com".equals(h) || "objects.githubusercontent.com".equals(h));
         } catch (Exception e) { return false; }
+    }
+    /** Direct GitHub first, then mirrors: a blocked or slow CDN must not stop a verified update. */
+    public static String[] assetSources(String canonical) {
+        if (!downloadHost(canonical)) throw new IllegalArgumentException("更新地址不属于指定仓库");
+        String[] out = new String[MIRRORS.length + 1];
+        out[0] = canonical;
+        for (int i = 0; i < MIRRORS.length; i++) out[i + 1] = MIRRORS[i] + canonical;
+        return out;
+    }
+    /** Release metadata stays on the GitHub API; one mirror may proxy it when the API is unreachable. */
+    public static String[] apiSources() { return new String[]{API, MIRROR_API + API}; }
+    public static boolean apiUrl(String url) {
+        for (String source : apiSources()) if (source.equals(url)) return true;
+        return false;
+    }
+    public static boolean assetUrl(String url, String canonical) {
+        if (url == null || canonical == null) return false;
+        // The first hop must be exactly the canonical asset or a mirror prefix of it; nothing else is a source.
+        if (url.equals(canonical)) return downloadHost(canonical);
+        for (String mirror : MIRRORS) if ((mirror + canonical).equals(url)) return true;
+        return false;
     }
     public static String hex(byte[] bytes) {
         char[] out = new char[bytes.length * 2]; char[] alphabet = "0123456789abcdef".toCharArray();

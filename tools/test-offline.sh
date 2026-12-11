@@ -19,11 +19,11 @@ mkdir -p "$OUT"
   "$P"/tools/testsrc/AuditSpeedTest.java "$P"/tools/testsrc/AuditIntervalTest.java "$P"/tools/testsrc/AuditTrafficTest.java \
   "$P"/tools/testsrc/AuditFormatRegression.java "$P"/tools/testsrc/AuditProfileFormat.java \
   "$SRC"/io/ghx/vpn/core/UpdatePolicy.java "$SRC"/io/ghx/vpn/core/LogReader.java "$P"/tools/testsrc/AuditUpdateQl.java \
-  "$SRC"/io/ghx/vpn/core/UpdateCache.java "$P"/tools/testsrc/AuditUpdateEdges.java \
+  "$SRC"/io/ghx/vpn/core/UpdateCache.java "$P"/tools/testsrc/AuditUpdateEdges.java "$P"/tools/testsrc/AuditUpdateMirror.java \
   "$SRC"/io/ghx/vpn/core/SessionTasks.java "$P"/tools/testsrc/AuditSessionEdges.java "$P"/tools/testsrc/AuditUriEdges.java \
   "$SRC"/io/ghx/vpn/ui/LayoutPolicy.java "$SRC"/io/ghx/vpn/ui/WallpaperPolicy.java "$P"/tools/testsrc/AuditAeroLayout.java "$P"/tools/testsrc/AuditParserMore.java \
   "$SRC"/io/ghx/vpn/core/VpnLease.java "$P"/tools/testsrc/AuditVpnLease.java
-for name in AuditVpnLease AuditOverrides AuditParserMore AuditAeroLayout AuditConfigTest AuditSubTest AuditDocumentImport AuditAppearanceTest io.ghx.vpn.net.AuditSpeedTest AuditIntervalTest AuditTrafficTest AuditFormatRegression AuditProfileFormat AuditUpdateQl AuditUpdateEdges AuditSessionEdges AuditUriEdges; do
+for name in AuditVpnLease AuditOverrides AuditParserMore AuditAeroLayout AuditConfigTest AuditSubTest AuditDocumentImport AuditAppearanceTest io.ghx.vpn.net.AuditSpeedTest AuditIntervalTest AuditTrafficTest AuditFormatRegression AuditProfileFormat AuditUpdateQl AuditUpdateEdges AuditUpdateMirror AuditSessionEdges AuditUriEdges; do
   "$J/java" -Djava.io.tmpdir="$OUT" -cp "$OUT:$TC/android.jar" "$name"
 done
 # Link-time API classes only: CoreTunStatus.install()/Bridge.INSTANCE are NEVER executed.

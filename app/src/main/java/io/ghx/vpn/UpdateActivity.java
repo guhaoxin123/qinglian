@@ -36,7 +36,7 @@ public class UpdateActivity extends BaseActivity {
         LinearLayout body = Ui.column(this); int p = Ui.dp(this, 18); body.setPadding(p,p,p,p); scroll.addView(body);
         button(body, t("‹ 返回", "‹ Back"), new android.view.View.OnClickListener() { @Override public void onClick(android.view.View v) { finish(); } });
         body.addView(Ui.text(this, t("应用更新", "App updates"), 22f, Ui.TEXT));
-        body.addView(Ui.text(this, "GitHub · guhaoxin123/qinglian", 13f, Ui.TEXT_DIM));
+        body.addView(Ui.text(this, "GitHub · guhaoxin123/qinglian · 直连 + 镜像", 13f, Ui.TEXT_DIM));
         status = Ui.text(this, "", 14f, Ui.TEXT); status.setTextIsSelectable(true); status.setPadding(0,p,0,p); body.addView(status);
         retry = button(body, t("检查更新", "Check for updates"), new android.view.View.OnClickListener() { @Override public void onClick(android.view.View v) { check(); } });
         download = button(body, t("下载更新", "Download update"), new android.view.View.OnClickListener() { @Override public void onClick(android.view.View v) { confirmDownload(); } }); download.setVisibility(View.GONE);
@@ -118,7 +118,7 @@ public class UpdateActivity extends BaseActivity {
         request = new AppUpdates.Request(); final AppUpdates.Request task = request;
         forgetApk(); release = null; waitingPermission = false;
         download.setVisibility(View.GONE); install.setVisibility(View.GONE);
-        setBusy(true); status.setText(t("正在从 GitHub 检查正式发行版…", "Checking GitHub for a stable release…"));
+        setBusy(true); status.setText(t("正在从 GitHub 检查正式发行版（必要时经镜像）…", "Checking GitHub for a stable release (mirror fallback allowed)…"));
         new Thread(new Runnable() { @Override public void run() {
             try {
                 final UpdatePolicy.Release found = task.latest(); final String current = AppUpdates.current(UpdateActivity.this);
@@ -137,7 +137,7 @@ public class UpdateActivity extends BaseActivity {
         if (busy || release == null) return;
         AlertDialog d = new AlertDialog.Builder(this).setTitle(t("下载新版", "Download update"))
                 .setMessage(t("下载约 ", "Download about ") + ((release.size + 1048575) / 1048576) + " MiB\n"
-                        + t("来源为指定 GitHub 仓库。下载完成后检查 SHA-256、包名、版本和原签名，再由你确认安装。", "From the specified GitHub repository. Verify SHA-256, package, version and original signature before you confirm installation."))
+                        + t("直连 GitHub 优先，失败时改用镜像；无论走哪条线路都会校验 SHA-256、包名、版本和原签名，再由你确认安装。", "Direct GitHub first, mirrors only on failure; either route is checked against SHA-256, package, version and the original signature before you confirm installation."))
                 .setNegativeButton(t("取消", "Cancel"), null).setPositiveButton(t("下载", "Download"), new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface dialog, int which) { download(); } }).show();
         Ui.tintDialog(d);
     }

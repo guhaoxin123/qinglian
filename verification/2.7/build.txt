@@ -1,0 +1,24 @@
+[1/6] aapt2 compile
+[2/6] aapt2 link
+[3/6] javac
+Android dependency: 4584 root classes
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+[4/6] d8
+[5/6] 组装
+packed 15 entries -> /data/local/tmp/f27/qinglian26/build-20261211-192611-4218/unsigned.apk (28501956 bytes)
+[6/6] 签名
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: CN=LitLink, O=LitLink, C=CN
+V3.0 Signer: certificate SHA-256 digest: 0a9a6adfe1f9d72ea7acb819dbfb84723c427b10ab3128f7fff8517388eec951
+V3.0 Signer: certificate SHA-1 digest: 3e469b65d0862beed34a3f55435cd02ca01ba7f6
+V3.0 Signer: certificate MD5 digest: 69f8ba599f93363e2b222d09dfa6546a
+-rw-rw-rw- 1 shell shell 28509505 2026-12-11 19:27 /data/local/tmp/f27/qinglian26/build-20261211-192611-4218/LitLink.apk

@@ -1,0 +1,4 @@
+4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b  /data/local/tmp/tc/android.jar
+6d68696ee55e5f6946e3aab9cf1fc4cdd2e44a841ca78f2189943d542cb638e2  /data/local/tmp/tc/aapt2
+a26ee56252adcff6752c379ae255a0ad538ebec60189e078ec6855487107637d  /data/local/tmp/tc/d8.jar
+2defad215d7ff52968a409cde528cdaef7918b115e276b8e3378ca7a178e4180  /data/local/tmp/tc/apksigner.jar

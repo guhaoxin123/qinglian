@@ -71,10 +71,19 @@ public final class AppUpdates {
             if (cancelled || Thread.currentThread().isInterrupted()) throw new IOException("操作已取消");
             if (System.nanoTime() > deadline) throw new IOException("GitHub 请求超时，请稍后重试");
         }
-        private HttpURLConnection open(String url, boolean asset, long deadline) throws Exception {
+        private HttpURLConnection open(String url, boolean asset, String canonical, long deadline) throws Exception {
+            boolean first = true;
             for (int redirects = 0; redirects < 6; redirects++) {
                 active(deadline);
-                if (asset ? !UpdatePolicy.downloadHost(url) : !UpdatePolicy.API.equals(url)) throw new SecurityException("不受信任的更新地址");
+                // Only the first hop is restricted: mirrors may redirect, but every hop after it must stay on HTTPS
+                // and the final bytes still have to match the GitHub digest and the original signer.
+                if (first) {
+                    if (asset ? !UpdatePolicy.assetUrl(url, canonical) : !UpdatePolicy.apiUrl(url)) throw new SecurityException("不受信任的更新地址");
+                    first = false;
+                } else {
+                    java.net.URL hop = new java.net.URL(url);
+                    if (!"https".equals(hop.getProtocol()) || hop.getUserInfo() != null || (hop.getPort() != -1 && hop.getPort() != 443)) throw new SecurityException("更新下载被重定向到不安全的地址");
+                }
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                 connection = c;
                 c.setConnectTimeout(15000); c.setReadTimeout(20000);
@@ -99,7 +108,19 @@ public final class AppUpdates {
         }
         public UpdatePolicy.Release latest() throws Exception {
             long deadline = System.nanoTime() + 45000000000L;
-            HttpURLConnection c = open(UpdatePolicy.API, false, deadline);
+            Exception last = null;
+            for (String source : UpdatePolicy.apiSources()) {
+                active(deadline);
+                try { return latestFrom(source, deadline); }
+                catch (Exception e) {
+                    last = e;
+                    if (cancelled || Thread.currentThread().isInterrupted()) throw e;
+                }
+            }
+            throw last == null ? new IOException("没有可用的更新信息源") : last;
+        }
+        private UpdatePolicy.Release latestFrom(String api, long deadline) throws Exception {
+            HttpURLConnection c = open(api, false, null, deadline);
             try {
                 input = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] buffer = new byte[8192]; int n;
@@ -140,25 +161,36 @@ public final class AppUpdates {
                     active(deadline); SignatureGuard.verifyUpdate(ctx, slot.file, release); active(deadline);
                     slot.ready(); return slot.file;
                 }
-                HttpURLConnection c = open(release.url, true, deadline);
-                try {
-                    input = c.getInputStream();
-                    MessageDigest hash = MessageDigest.getInstance("SHA-256"); long done = 0, lastReport = 0;
-                    try (FileOutputStream out = new FileOutputStream(slot.partial)) {
-                        byte[] buffer = new byte[32768]; int n;
-                        while ((n = input.read(buffer)) != -1) {
-                            active(deadline); done += n;
-                            if (done > release.size || done > UpdatePolicy.MAX_APK) throw new IOException("安装包超过声明大小");
-                            out.write(buffer, 0, n); hash.update(buffer, 0, n);
-                            long now = System.nanoTime();
-                            if (progress != null && now - lastReport > 250000000L) { progress.bytes(done, release.size); lastReport = now; }
-                        }
-                        out.getFD().sync();
+                Exception last = null;
+                for (String source : UpdatePolicy.assetSources(release.url)) {
+                    active(deadline);
+                    try {
+                        HttpURLConnection c = open(source, true, release.url, deadline);
+                        try {
+                            input = c.getInputStream();
+                            MessageDigest hash = MessageDigest.getInstance("SHA-256"); long done = 0, lastReport = 0;
+                            try (FileOutputStream out = new FileOutputStream(slot.partial)) {
+                                byte[] buffer = new byte[32768]; int n;
+                                while ((n = input.read(buffer)) != -1) {
+                                    active(deadline); done += n;
+                                    if (done > release.size || done > UpdatePolicy.MAX_APK) throw new IOException("安装包超过声明大小");
+                                    out.write(buffer, 0, n); hash.update(buffer, 0, n);
+                                    long now = System.nanoTime();
+                                    if (progress != null && now - lastReport > 250000000L) { progress.bytes(done, release.size); lastReport = now; }
+                                }
+                                out.getFD().sync();
+                            }
+                            if (done != release.size || !release.digest.equals(UpdatePolicy.hex(hash.digest()))) throw new SecurityException("安装包 SHA-256 / 大小校验失败");
+                            active(deadline); SignatureGuard.verifyUpdate(ctx, slot.partial, release); active(deadline);
+                            slot.publish(); slot.ready(); return slot.file;
+                        } finally { if (input != null) input.close(); input = null; c.disconnect(); connection = null; }
+                    } catch (Exception e) {
+                        // A mirror that is unreachable, truncates or serves other bytes is skipped; nothing it sends is trusted.
+                        if (cancelled || Thread.currentThread().isInterrupted()) throw e;
+                        last = e;
                     }
-                    if (done != release.size || !release.digest.equals(UpdatePolicy.hex(hash.digest()))) throw new SecurityException("安装包 SHA-256 / 大小校验失败");
-                    active(deadline); SignatureGuard.verifyUpdate(ctx, slot.partial, release); active(deadline);
-                    slot.publish(); slot.ready(); return slot.file;
-                } finally { if (input != null) input.close(); input = null; c.disconnect(); connection = null; }
+                }
+                throw last == null ? new IOException("没有可用的更新下载源") : last;
             }
         }
     }

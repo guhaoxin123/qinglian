@@ -56,8 +56,8 @@ check(subs.includes('manager.addRemote(name, url, text, autoUpdateMinutes)'), 'U
 check(subs.includes('manager.addRaw(name, text, 0)'), 'file and paste import stay one-shot');
 check(!/addRemote[\s\S]{0,400}(select\(|TunnelService|Session\.)/.test(mgr), 'saving a URL import never selects or starts the VPN');
 const manifest = fs.readFileSync(path.join(root, 'app/src/main/AndroidManifest.xml'), 'utf8');
-check(manifest.includes("android:versionName=\"2.6\""), "versionName is 2.6");
-check(manifest.includes("android:versionCode=\"26\""), "versionCode is 26");
+check(manifest.includes("android:versionName=\"2.7\""), "versionName is 2.7");
+check(manifest.includes("android:versionCode=\"27\""), "versionCode is 27");
 const traffic = src('io/ghx/vpn/ui/TrafficPanel.java');
 const stats = src('io/ghx/vpn/core/TrafficStats.java');
 check(stats.includes('Proxy.NO_PROXY'), 'stats bypass proxy');
@@ -146,7 +146,7 @@ check(guard.includes('throw new SecurityException("轻连签名校验失败"'), 
 check(guard.includes('getApkContentsSigners()') && !guard.includes('getSigningCertificateHistory()'), 'only current signers accepted');
 check(guard.includes('signatures.length != 1'), 'reject extra signing certificates');
 check(updates.includes('86400000L') && updates.includes('getBoolean("enabled", true)'), 'daily auto-check and opt-out');
-check(updates.includes('setInstanceFollowRedirects(false)') && updates.includes('UpdatePolicy.downloadHost(url)'), 'redirect hosts validated');
+check(updates.includes('setInstanceFollowRedirects(false)') && updates.includes('UpdatePolicy.assetUrl(url, canonical)') && updates.includes('hop.getPort() != -1 && hop.getPort() != 443'), 'first hop allowlisted and later hops kept on clean HTTPS');
 check(updates.includes('release.digest.equals(UpdatePolicy.hex(hash.digest()))'), 'download hash verified');
 check(updates.includes('SignatureGuard.verifyUpdate(ctx, file, release)'), 'download signature verified');
 check(updateUi.includes('ACTION_MANAGE_UNKNOWN_APP_SOURCES') && updateUi.includes('FLAG_GRANT_READ_URI_PERMISSION'), 'user-confirmed Android installation');

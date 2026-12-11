@@ -100,6 +100,10 @@ RenderAudit 其它 suite：effects、wallpaper、phone、tablet、scaled、subsc
 
 测试数量和未验证范围见 RELEASE-2.5.md。
 
+## 2.7 增量
+
+更新检查/下载新增固定镜像线路（`ghfast.top`、`gh-proxy.com`，元数据 `cdn.gh-proxy.com`）：直连优先，失败才按顺序回落；首跳必须精确等于规范资产地址或镜像前缀，后续跳转限 HTTPS/443/无 userinfo/无片段，字节仍须匹配 GitHub 摘要与原签名。新增 37 项镜像策略审计（AuditUpdateMirror），离线套件新增编译/运行条目。verification/2.7 收录本轮构建、签名、badging、工具链哈希、离线测试和静态契约输出。
+
 ## 2.6 增量
 
 只使用系统 WebView，不新增第三方 Java/native 依赖。新增 SpeedWebActivity / SpeedWebPolicy 和 261 项 JVM 替身测试（test-offline.sh 最后一组）；测试类在 tools/testsrc/web-stubs，绝不能打入生产包。Cloudflare 页面会变化，源码限制不是网络防火墙或流量配额。

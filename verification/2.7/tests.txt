@@ -1,0 +1,29 @@
+AuditVpnLease: 219 synthetic arbitration checks passed; no Android, network, native code or VPN
+AuditOverrides: 117 pure synthetic checks passed
+AuditParserMore: 59 checks, 0 failures
+AuditAeroLayout: 12565 checks passed; synthetic layout and transparency only
+AuditConfigTest: 107 checks passed
+AuditSubTest: 53 checks passed
+AuditDocumentImport: 149 checks passed
+AuditAppearanceTest: 20516 checks passed
+AuditSpeedTest: 251 checks passed (no network)
+AuditIntervalTest: 57 checks passed
+AuditTrafficTest: 64 checks passed; fake transport only, no native/VPN/network execution
+AuditFormatRegression: 602 checks, 0 failures
+AuditProfileFormat: 2016 checks passed; synthetic legacy data only
+AuditUpdateQl: 594 checks passed; synthetic data, no network or VPN
+AuditUpdateEdges: 97 checks passed; synthetic fixtures, no network/install/VPN
+AuditUpdateMirror: 37 checks passed; policy only, no socket, no install, no VPN
+AuditSessionEdges: 505 checks passed; real scheduling helper + latch, no native/VPN
+AuditUriEdges: 3708 checks passed; synthetic data, no Android/network/VPN
+AuditTunStatus: 14 checks passed; no JNI/VPN
+AuditSignature: 44 checks passed; real public cert, synthetic PackageManager (no app/VPN)
+Android dependency: 4584 root classes
+AgeAudit: 47 real-crypto checks passed (synthetic identities only)
+CctvAgeAudit: 25 independent vectors passed
+AuditDownloader: 53 synthetic HTTP checks passed; no sockets/network
+AuditManagerEdges: 51 checks, 0 failures; real manager/scheduler, fake storage/network/Android only
+AuditProtocolBackend: 151 offline backend/guard checks passed with JVM-only counter doubles; no Android services, network, native code or VPN
+
+Offline JVM tests passed. Source-string checks: run node tools/testsrc/AuditTunContract.js separately.
+PASS Cloudflare policy/activity 261 assertions (JVM doubles; no real renderer/network)
