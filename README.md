@@ -1,8 +1,6 @@
 # 轻连 LitLink
 
-轻量级 Android 代理客户端，Clash 内核（mihomo）+ TUN 转发，支持 Clash / Surfboard / v2ray URI / ql 混合订阅。包名 `io.ghx.vpn`，Android 7.0+，arm64。独立的系统 IKEv2 功能需要 Android 11+ 和设备 IPsec 隧道支持；Age 加密订阅需要 Android 8+。
-
-> 由 DSH 编写
+轻量级 Android 代理客户端，Clash 内核（mihomo）+ TUN 转发，支持 Clash / Surfboard / v2ray URI / ql 混合订阅。包名 `io.ghx.vpn`，Android 7.0+，arm64。独立的系统 IKEv2 功能需要 Android 11+ 和设备 IPsec 隧道支持；Age 加密订阅需要 Android 8+
 
 ## 当前版本：2.7
 
