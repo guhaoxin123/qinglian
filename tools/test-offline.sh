@@ -8,6 +8,13 @@ SRC=$P/app/src/main/java
 OUT=$P/test-$(date +%Y%m%d-%H%M%S)-$$
 export LD_LIBRARY_PATH=$TC/jvm/java-17-openjdk/lib:$TC/jvm/java-17-openjdk/lib/server:$TC/lib
 mkdir -p "$OUT"
+# Standard license guard
+grep -q "MIT + No Capture License (MITNC-1.1)" "$P/LICENSE"
+grep -q "SPDX-License-Identifier: LicenseRef-MITNC-1.1" "$P/LICENSE"
+grep -q "Copyright (c) 2026 guhaoxin123" "$P/LICENSE"
+grep -q "MIT + No Capture License (MITNC-1.1)" "$P/app/src/main/assets/licenses/MITNC-1.1.txt"
+! grep -q "The Shop" "$P/LICENSE"
+
 "$J/javac" -encoding UTF-8 -source 8 -target 8 -nowarn -cp "$TC/android.jar" -d "$OUT" \
   "$SRC"/io/ghx/vpn/sub/*.java \
   "$SRC"/io/ghx/vpn/core/ConfigBuilder.java "$SRC"/io/ghx/vpn/core/ConfigOverrides.java "$SRC"/io/ghx/vpn/core/RuleFilter.java \

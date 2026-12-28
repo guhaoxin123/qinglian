@@ -1,0 +1,10 @@
+qinglian_2.8.apk
+  bytes   28513676
+  sha256  6060e0c49864ae62bb58f110e2d301892b3f16e99d3cb6a861a6e742b072a91b
+  package io.ghx.vpn  versionCode 28  versionName 2.8  arm64-v8a  minSdk 24  targetSdk 35
+qinglian_2.8-source.tgz
+  see SHA256SUMS.txt in the release
+signing certificate SHA-256
+  0a9a6adfe1f9d72ea7acb819dbfb84723c427b10ab3128f7fff8517388eec951
+build directory (ephemeral, shell user)
+  /data/local/tmp/f28/qinglian26/build-20261228-203753-22716

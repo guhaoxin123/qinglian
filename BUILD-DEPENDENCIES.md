@@ -109,3 +109,7 @@ RenderAudit 其它 suite：effects、wallpaper、phone、tablet、scaled、subsc
 只使用系统 WebView，不新增第三方 Java/native 依赖。新增 SpeedWebActivity / SpeedWebPolicy 和 261 项 JVM 替身测试（test-offline.sh 最后一组）；测试类在 tools/testsrc/web-stubs，绝不能打入生产包。Cloudflare 页面会变化，源码限制不是网络防火墙或流量配额。
 
 构建脚本通过 KEYSTORE（默认原路径）和 KEYSTORE_PASSWORD 环境变量签名；新源码不含口令，不生成替代密钥。app/tools 与最终构建输入逐文件核对；verification/2.6 收录本轮构建、签名、badging、工具链哈希、离线测试和静态契约输出。历史 2.5 设备 UI 检查不代表 2.6 已实测。详见 RELEASE-2.6.md。
+
+## 项目许可
+
+轻连 LitLink 自身代码采用 MIT + No Capture License (MITNC-1.1)，全文见仓库根 LICENSE 与 app/src/main/assets/licenses/MITNC-1.1.txt。第三方组件（Bouncy Castle、Jagged、L2TP 参考实现、mihomo/Leaf 原生库等）沿用各自上游许可；本许可不就第三方代码重新授权。

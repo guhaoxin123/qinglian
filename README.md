@@ -2,7 +2,7 @@
 
 轻量级 Android 代理客户端，Clash 内核（mihomo）+ TUN 转发，支持 Clash / Surfboard / v2ray URI / ql 混合订阅。包名 `io.ghx.vpn`，Android 7.0+，arm64。独立的系统 IKEv2 功能需要 Android 11+ 和设备 IPsec 隧道支持；Age 加密订阅需要 Android 8+
 
-## 当前版本：2.7
+## 当前版本：2.8
 
 - **更新下载支持镜像源**：直连 GitHub 优先，失败时按顺序回落到 `ghfast.top`、`gh-proxy.com`（元数据可用 `cdn.gh-proxy.com`）；镜像只改变线路，字节仍须匹配 GitHub 的 SHA-256、大小、包名、版本递增和原签名，安装仍由你确认。镜像/CDN 能看到直连 IP。
 - **应用内 Cloudflare 测速**：首页「Cloudflare 测速」→「开始」，确认后打开官方网页。不再运行旧原生测速；离开页面即关闭，返回不自动恢复。可能消耗大量流量，Cloudflare 接收连接 IP/测量数据。此页不强制经过选中节点，请核对网页出口 IP。
@@ -14,7 +14,7 @@
 - **IKEv2/IPsec PSK 与用户名/密码**：设置中独立入口，使用 Android 公共 `VpnManager` 接口。先保存，再手动确认连接和系统授权；保存、退出、取消授权不会连接。与首页代理 VPN 互斥。**L2TP/IPsec 尚未实现，不能连接。**
 - **原功能保留**：34 项覆写、订阅与节点选择、统计、ql 转换、分应用绕过、更新、日志、原签名校验和所有导入入口。
 
-[2.7 发行与验证范围](RELEASE-2.7.md) · [透明壁纸与动效设计](AERO-DESIGN.md) · [依赖、许可与构建](BUILD-DEPENDENCIES.md)
+[2.8 发行与验证范围](RELEASE-2.8.md) · [透明壁纸与动效设计](AERO-DESIGN.md) · [依赖、许可与构建](BUILD-DEPENDENCIES.md)
 
 ## IKEv2 使用边界
 
@@ -62,11 +62,15 @@ JVM 测试只使用合成数据、假网络和必要的 Android 测试替身。�
 
 ## 下载
 
-[2.6 发行版](https://github.com/guhaoxin123/qinglian/releases/tag/v2.6)：
-- `qinglian_2.6.apk`
-- `qinglian_2.6-source.tgz`
+[2.8 发行版](https://github.com/guhaoxin123/qinglian/releases/tag/v2.8)：
+- `qinglian_2.8.apk`
+- `qinglian_2.8-source.tgz`
 
 使用原签名覆盖升级，不需卸载或清理数据。历史说明保留于 `RELEASE-*.md`。
+
+## 许可
+
+本仓库（轻连 LitLink）自身代码采用 [MIT + No Capture License (MITNC-1.1)](https://github.com/the-shop/mitnc/tree/v1.1)，全文见 [LICENSE](LICENSE)。许可保留全部文本与数据挖掘权利，且不授权排除方（依据其行为认定）使用。随附的第三方组件保留各自上游许可，见 [构建文档](BUILD-DEPENDENCIES.md) 与 `app/src/main/assets/licenses/`；第三方组件的许可条款优先于本许可。
 
 ## 说明
 

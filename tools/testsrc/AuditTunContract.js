@@ -56,8 +56,8 @@ check(subs.includes('manager.addRemote(name, url, text, autoUpdateMinutes)'), 'U
 check(subs.includes('manager.addRaw(name, text, 0)'), 'file and paste import stay one-shot');
 check(!/addRemote[\s\S]{0,400}(select\(|TunnelService|Session\.)/.test(mgr), 'saving a URL import never selects or starts the VPN');
 const manifest = fs.readFileSync(path.join(root, 'app/src/main/AndroidManifest.xml'), 'utf8');
-check(manifest.includes("android:versionName=\"2.7\""), "versionName is 2.7");
-check(manifest.includes("android:versionCode=\"27\""), "versionCode is 27");
+check(manifest.includes("android:versionName=\"2.8\""), "versionName is 2.8");
+check(manifest.includes("android:versionCode=\"28\""), "versionCode is 28");
 const traffic = src('io/ghx/vpn/ui/TrafficPanel.java');
 const stats = src('io/ghx/vpn/core/TrafficStats.java');
 check(stats.includes('Proxy.NO_PROXY'), 'stats bypass proxy');
@@ -179,4 +179,7 @@ check(updateUi.includes('onSaveInstanceState(Bundle state)') && updateUi.include
 check(updateUi.includes('verifyCached(false)') && updateUi.includes('verifyCached(true)'), 'restore verifies but only explicit install tap launches installer');
 check(updates.includes('UpdateCache.reserve(dir, release)') && updates.includes('slot.publish()'), 'downloads use bounded atomic cache');
 check(updates.includes('UpdateCache.verifyBytes(file, release)') && updates.includes('SignatureGuard.verifyUpdate(ctx, file, release)'), 'cached APK still verifies bytes and original signature');
+const lic = fs.readFileSync(path.join(root, 'LICENSE'), 'utf8');
+check(lic.includes('MIT + No Capture License (MITNC-1.1)') && lic.includes('SPDX-License-Identifier: LicenseRef-MITNC-1.1') && lic.includes('Copyright (c) 2026 guhaoxin123') && !lic.includes('The Shop'), 'project license is MITNC-1.1 with this project as copyright holder');
+check(fs.existsSync(path.join(root, 'app/src/main/assets/licenses/MITNC-1.1.txt')), 'license text bundled in APK assets');
 console.log('AuditTunContract: ' + count + ' checks passed; no VPN/native code executed');
